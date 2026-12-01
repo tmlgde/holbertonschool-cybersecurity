@@ -8,8 +8,8 @@ outdated=""
 
 while read -r name js api display; do
     real=$(curl -s --max-time 10 "$portal/static/js/$js" | head -c 400 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-    declared=$(echo "$deps_json" | jq -r --arg k "$name" '.[$k]')
-    latest=$(curl -s --max-time 10 "$eol/$api.json" | jq -r '.[0].latest')
+    declared=$(printf '%s' "$deps_json" | grep -oE "\"$name\"[^,}]*" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+    latest=$(curl -s --max-time 10 "$eol/$api.json" | grep -oE '"latest":"[^"]*"' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
     [ "$real" != "$declared" ] && critical="$display/$real"
     older=$(printf '%s\n%s\n' "$real" "$latest" | sort -V | head -1)
     { [ "$real" != "$latest" ] && [ "$older" = "$real" ]; } && outdated="$name"
