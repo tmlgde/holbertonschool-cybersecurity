@@ -2,17 +2,16 @@
 # Declared: nginx/1.25.3
 #
 # Expected behaviour of nginx:
-#  - ETag au format "hex-hex" (mtime-taille, 2 champs), PAS inode-size-mtime
-#  - pages d'erreur minimalistes facon nginx ("<center>nginx</center>" + <hr>), sans DOCTYPE HTML 2.0
-#  - aucune ServerSignature : nginx n'ajoute pas de pied de page <address>Server at ... Port ...</address>
+#  - ETag in the "hex-hex" form (mtime-size, 2 fields), NOT inode-size-mtime
+#  - minimalist nginx error pages ("<center>nginx</center>" + <hr>), with no HTML 2.0 DOCTYPE
+#  - no ServerSignature: nginx adds no <address>Server at ... Port ...</address> footer
 #
 # Observed behaviour:
-#  - GET / : ETag "1a2b3c-4d5e-5f6a7b8c" -> format Apache par defaut inode-size-mtime (3 champs hex)
-#  - GET /page-inexistante-404 : page d'erreur commencant par <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN"> -> HTML 2.0 DOCTYPE error page (defaut Apache 2.2)
-#  - meme 404 : ServerSignature "<address>Apache/2.2.15 (CentOS) Server at legacy.otono.example Port 80</address>"
+#  - GET / : ETag "1a2b3c-4d5e-5f6a7b8c" -> Apache default inode-size-mtime format (3 hex fields)
+#  - GET /page-inexistante-404 : HTML 2.0 DOCTYPE error page (Apache 2.2 default), starting with <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+#  - same 404 : Apache ServerSignature "<address>Apache/2.2.15 (CentOS) Server at legacy.otono.example Port 80</address>"
 #
-# Contradiction:
-#  L'en-tete Server annonce nginx/1.25.3, mais nginx n'emet jamais un ETag a trois champs inode-size-mtime, ni une page d'erreur au DOCTYPE HTML 2.0, ni une ServerSignature <address>. Ces trois signaux sont les defauts d'Apache, et la ServerSignature nomme explicitement Apache/2.2.15 (CentOS). Le header Server a ete usurpe (ServerTokens / "Header set Server") mais ServerSignature est restee active et trahit le vrai serveur.
+# Contradiction: the Server header announces nginx/1.25.3 but nginx never emits a 3-field inode-size-mtime ETag, nor an HTML 2.0 DOCTYPE error page, nor an Apache ServerSignature. These three signals are Apache defaults, and the ServerSignature names Apache/2.2.15 (CentOS) explicitly. The Server header was spoofed (ServerTokens / "Header set Server") but ServerSignature was left on and betrays the real server.
 #
 # Lying header value: nginx/1.25.3
 # Actual technology: Apache/2.2.15 (CentOS)
