@@ -8,7 +8,7 @@
 #
 # Observed behaviour:
 #  - GET / : ETag "1a2b3c-4d5e-5f6a7b8c" -> format Apache par defaut inode-size-mtime (3 champs hex)
-#  - GET /page-inexistante-404 : page d'erreur commencant par <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN"> -> page d'erreur par defaut d'Apache 2.2
+#  - GET /page-inexistante-404 : page d'erreur commencant par <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN"> -> HTML 2.0 DOCTYPE error page (defaut Apache 2.2)
 #  - meme 404 : ServerSignature "<address>Apache/2.2.15 (CentOS) Server at legacy.otono.example Port 80</address>"
 #
 # Contradiction:
