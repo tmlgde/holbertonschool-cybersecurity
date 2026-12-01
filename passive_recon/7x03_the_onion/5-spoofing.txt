@@ -1,19 +1,18 @@
-# Service: forgotten.otono.example:80
-# Declared: Ruby on Rails (en-tete X-Runtime + cookie _session_id + page "Routing Error" imitant Rails)
+# Service: legacy.otono.example:80
+# Declared: Server: nginx/1.25.3
 #
-# Expected behaviour of Ruby on Rails:
-#  - X-Runtime varie a chaque requete (duree reelle mesuree par Rack::Runtime)
-#  - le cookie de session est un token aleatoire signe, different entre sessions
-#  - erreurs rendues par ActionDispatch : page de routing error de dev longue et stylee (liste des routes)
-#  - une methode non autorisee produit une erreur Rails (ActionController), pas une page d'un framework Python
+# Expected behaviour of nginx:
+#  - ETag au format "hex-hex" (mtime-taille, 2 champs), PAS inode-size-mtime
+#  - pages d'erreur minimalistes facon nginx ("<center>nginx</center>" + <hr>), sans DOCTYPE HTML 2.0
+#  - aucune ServerSignature : nginx n'ajoute pas de pied de page <address>Server at ... Port ...</address>
 #
 # Observed behaviour:
-#  - GET / x3 : X-Runtime = 0.013827 IDENTIQUE et _session_id = b7f3c1a9e2d4 IDENTIQUE (valeurs figees)
-#  - GET /zzz-nope : page "Routing Error" minimaliste d'une seule ligne (ni le diagnostic de dev complet, ni la 404 statique de Rails)
-#  - MEOW / : page 405 strictement celle de Werkzeug (doctype html minimal, lang=en, titre "405 Method Not Allowed", texte "The method is not allowed for the requested URL")
+#  - GET / : ETag "1a2b3c-4d5e-5f6a7b8c" -> format Apache par defaut inode-size-mtime (3 champs hex)
+#  - GET /page-inexistante-404 : page d'erreur commencant par <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN"> -> page d'erreur par defaut d'Apache 2.2
+#  - meme 404 : ServerSignature "<address>Apache/2.2.15 (CentOS) Server at legacy.otono.example Port 80</address>"
 #
 # Contradiction:
-#  Un vrai Rails ne peut pas renvoyer un X-Runtime strictement constant ni un _session_id fige a chaque requete : ces en-tetes sont codes en dur. La page "Routing Error" est une imitation fabriquee (le vrai diagnostic Rails de dev est volumineux et stylise). Le handler de methode non autorisee n'a pas ete maquille et laisse apparaitre la page d'erreur PAR DEFAUT de Werkzeug, signature nette d'une application Python/Flask. Les signaux Rails sont donc une facade ; la technologie reelle est Werkzeug.
+#  L'en-tete Server annonce nginx/1.25.3, mais nginx n'emet jamais un ETag a trois champs inode-size-mtime, ni une page d'erreur au DOCTYPE HTML 2.0, ni une ServerSignature <address>. Ces trois signaux sont les defauts d'Apache, et la ServerSignature nomme explicitement Apache/2.2.15 (CentOS). Le header Server a ete usurpe (ServerTokens / "Header set Server") mais ServerSignature est restee active et trahit le vrai serveur.
 #
-# Lying header value: Ruby on Rails (en-tete X-Runtime + cookie _session_id)
-# Actual technology: Werkzeug (Flask / Python)
+# Lying header value: nginx/1.25.3
+# Actual technology: Apache/2.2.15 (CentOS)
