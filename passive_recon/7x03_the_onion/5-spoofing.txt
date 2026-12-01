@@ -1,5 +1,5 @@
 # Service: legacy.otono.example:80
-# Declared: Server: nginx/1.25.3
+# Declared: nginx/1.25.3
 #
 # Expected behaviour of nginx:
 #  - ETag au format "hex-hex" (mtime-taille, 2 champs), PAS inode-size-mtime
