@@ -3,7 +3,7 @@
 # | 1 | corporate site otono.example nginx/1.18.0 static | certain | Server header and generator meta tag read directly, generator "Otono Static Site" |
 # | 1 | portal Django/4.2.11 at portal.otono.example behind nginx/1.18.0 | certain | Server header and generator meta tag read directly |
 # | 5 | legacy Server nginx/1.25.3 is spoofed | certain | Server header read directly |
-# | 5 | legacy actual technology is Apache/2.2.15 | certain | ServerSignature + ETag + DOCTYPE converge (inode-size-mtime ETag, HTML 2.0 DOCTYPE error page) |
+# | 5 | legacy actual Apache/2.2.15 behind the spoofed header | certain | ServerSignature + ETag + DOCTYPE converge (inode-size-mtime ETag, HTML 2.0 DOCTYPE error page) |
 # | 6 | legacy Apache true version >= 2.2.20 | probable | ByteRange / Apache Killer behaviour (bug absent) |
 # | 7 | undeclared service forgotten.otono.example | probable | old JS reference + unlinked DNS + residual Rails.root error |
 # | 8 | forgotten service is Ruby on Rails / Ruby | certain | _session_id cookie + X-Runtime header + Rails.root routing error |
