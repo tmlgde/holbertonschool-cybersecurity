@@ -6,4 +6,4 @@
 # Implies: load-balanced - more than one backend node behind a balancer (round-robin)
 #
 # Database engine: MySQL
-# Infrastructure: load-balanced:x-served-by-header
+# Infrastructure: load-balanced:x-served-by-rotation
