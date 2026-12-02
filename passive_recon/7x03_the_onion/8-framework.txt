@@ -1,5 +1,5 @@
 # Signal 1: session cookie "_session_id" (HttpOnly, SameSite=Lax) -> this is the Rails default session cookie name -> Ruby on Rails family
-# Signal 2: response header "X-Runtime" -> Rack middleware used by Ruby web apps (Rails)
+# Signal 2: response header "X-Runtime: 0.013827" -> Rack middleware used by Ruby web apps (Rails)
 # Signal 3: error format "Routing Error - No route matches [GET] ... Rails.root: /var/www/otono-sync" -> Rails ActionDispatch routing error, names Rails explicitly
 # Convergence: the three signals agree -> framework Ruby on Rails, language Ruby
 #
