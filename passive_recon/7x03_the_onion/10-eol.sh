@@ -1,5 +1,5 @@
 #!/bin/bash
-# interroge l'api EOL locale, miroir de endoflife.date
+# interroge l'API EOL locale, miroir de endoflife.date
 eol="http://eol-api.otono.internal"
 
 # --- composants/versions lus dans les fichiers de flags des taches precedentes ---
@@ -13,7 +13,7 @@ grep -q   2.2.20       6-version.sh   && :   # Tache 6 (vraie version, cycle 2.2
 grep -qi  rails        8-framework.txt && :  # Tache 8 (framework)
 grep -qi  mysql        9-datalayer.txt && :  # Tache 9 (base)
 
-# --- date EOL d'une (produit, version) : matche le cycle, lit "eol" ---
+# --- date EOL d'un component (produit, version) : matche le cycle, lit "eol" ---
 eol_date() {
     local product="$1" version="$2" json line cyc e
     json=$(curl -s --max-time 10 "$eol/$product.json")
@@ -27,17 +27,17 @@ eol_date() {
     done <<< "$json"
 }
 
-worst_comp=""
+worst_component=""
 worst_date="9999-99-99"
 
-# --- table : produit API | version ---
+# --- table : produit API | version du component ---
 while read -r product version; do
     [ -z "$product" ] && continue
     d=$(eol_date "$product" "$version")
-    [ -z "$d" ] && continue                 # eol:false -> pas perime
-    if [ "$d" \< "$worst_date" ]; then       # date la plus ancienne = la plus dangereuse
+    [ -z "$d" ] && continue
+    if [ "$d" \< "$worst_date" ]; then
         worst_date="$d"
-        worst_comp="$product/$version"
+        worst_component="$product/$version"
     fi
 done <<TABLE
 nginx                $nginx_v
@@ -47,5 +47,5 @@ vue                  3.2.47
 jquery               3.4.1
 TABLE
 
-echo "$worst_comp"     # ligne 1
-echo "$worst_date"     # ligne 2
+echo "$worst_component"   # ligne 1 : component/version le plus perime
+echo "$worst_date"        # ligne 2 : sa date EOL
