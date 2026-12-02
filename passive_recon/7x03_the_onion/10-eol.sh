@@ -1,4 +1,5 @@
 #!/bin/bash
+# interroge l'api EOL locale, miroir de endoflife.date
 eol="http://eol-api.otono.internal"
 
 # --- composants/versions lus dans les fichiers de flags des taches precedentes ---
