@@ -5,7 +5,7 @@
 # | 5 | legacy Server nginx/1.25.3 is spoofed | certain | Server header read directly |
 # | 5 | legacy actual Apache/2.2.15 behind the spoofed header | certain | ServerSignature + ETag + DOCTYPE converge; 404 ServerSignature OS token (CentOS), inode-size-mtime ETag, HTML 2.0 DOCTYPE |
 # | 6 | legacy Apache true version >= 2.2.20 | probable | ByteRange / Apache Killer behaviour (bug absent) |
-# | 7 | forgotten.otono.example legacy svc (undeclared) | probable | old JS reference + unlinked DNS + residual Rails.root error |
+# | 7 | forgotten.otono.example legacy svc (undeclared) | probable | old JS reference + DNS + live response |
 # | 8 | forgotten service is Ruby on Rails / Ruby | certain | _session_id cookie + X-Runtime header + Rails.root routing error |
 # | 9 | database engine is MySQL | probable | Mysql2::Error ERROR 1054 (42S22) |
 # | 9 | infrastructure is load-balanced | probable | X-Served-By alternates node-a / node-b |
