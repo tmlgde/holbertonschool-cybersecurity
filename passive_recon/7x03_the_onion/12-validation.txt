@@ -1,0 +1,16 @@
+# Confidence table
+# | Task | Finding | Confidence | Evidence |
+# | 1 | declared stack nginx/1.18.0 + Django/4.2.11 | certain | Server header and generator meta read directly |
+# | 2 | Vue 3.2.47 and jQuery 3.4.1 actually loaded | certain | version read inside the .js files, cross-checked with the EOL API |
+# | 3 | reverse proxy nginx/1.18.0 on the portal | probable | error-page provenance (TRACE vs 404 differ) |
+# | 4 | portal backend app server is Werkzeug | probable | default Werkzeug 405 error page |
+# | 5 | legacy host is Apache/2.2.15 (Server header lies nginx) | certain | ServerSignature + inode-size-mtime ETag + HTML 2.0 DOCTYPE error page |
+# | 6 | legacy Apache true version >= 2.2.20 | probable | ByteRange / Apache Killer behaviour (bug absent) |
+# | 7 | undeclared service forgotten.otono.example | probable | three converging indirect traces (old JS, unlinked DNS, residual error) |
+# | 8 | forgotten service is Ruby on Rails / Ruby | certain | Rails.root routing error + _session_id cookie + X-Runtime header |
+# | 9 | database MySQL ; infrastructure load-balanced | probable | Mysql2::Error 1054 (42S22) ; X-Served-By rotation node-a/node-b |
+#
+# False positive: werkzeug
+# Why excluded: a MEOW request to forgotten.otono.example returned Werkzeug's default 405 page, which looks like a Python/Flask indicator. On critical review every other signal on that service points to Ruby on Rails (Rails.root routing error, _session_id cookie, X-Runtime header, MySQL via Mysql2::Error). The Werkzeug 405 is produced by an intermediary gateway in front of the service, not by the forgotten application itself, so "Werkzeug" points to nothing actually present on this host and is excluded from the report.
+#
+# False positive: werkzeug
