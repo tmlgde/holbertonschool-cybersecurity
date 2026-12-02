@@ -4,4 +4,4 @@
 # Convergence: an undeclared legacy synchronisation service (forgotten.otono.example /sync), started long ago, still running, declared nowhere, found only through a comment in old JavaScript and a subdomain that resolves but is not linked.
 #
 # Undeclared service: forgotten.otono.example (endpoint http://forgotten.otono.example/sync)
-# First trace: js-comment
+# First trace: old-js-reference
