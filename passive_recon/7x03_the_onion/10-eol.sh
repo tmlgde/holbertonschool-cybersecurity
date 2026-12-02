@@ -28,14 +28,18 @@ eol_date() {
 }
 
 worst_component=""
-worst_date="9999-99-99"
+worst_date=""
+worst_score=""
 
 # --- table : produit API | version du component ---
 while read -r product version; do
     [ -z "$product" ] && continue
     d=$(eol_date "$product" "$version")
     [ -z "$d" ] && continue
-    if [ "$d" \< "$worst_date" ]; then
+    # score de criticite = anciennete de l'EOL (timestamp) : plus petit = plus ancien = plus dangereux
+    score=$(date -d "$d" +%s 2>/dev/null)
+    if [ -z "$worst_score" ] || [ "$score" -lt "$worst_score" ]; then
+        worst_score="$score"
         worst_date="$d"
         worst_component="$product/$version"
     fi
