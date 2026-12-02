@@ -2,7 +2,7 @@
 # DB signal 2: the MySQL error code 1054 / SQLSTATE 42S22 (Unknown column) is vendor-specific numbering -> MySQL
 # Conclusion: MySQL, accessed through the Ruby mysql2 adapter
 #
-# Infrastructure signal: the X-Served-By header rotates node-a / node-b across successive requests
+# Infrastructure signal: the X-Served-By response header alternates between node-a and node-b across successive requests
 # Implies: load-balanced (round-robin across multiple backend nodes)
 #
 # Database engine: MySQL
