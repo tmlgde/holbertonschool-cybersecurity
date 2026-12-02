@@ -1,9 +1,9 @@
-# DB signal 1: a malformed query triggers an ActiveRecord::StatementInvalid wrapping a "PG::" error (PostgreSQL vendor syntax) -> PostgreSQL
-# DB signal 2: integer auto-increment id format with LIMIT/OFFSET pagination -> relational engine, consistent with PostgreSQL
-# Conclusion: PostgreSQL
+# DB signal 1: a malformed query triggers "Mysql2::Error: ERROR 1054 (42S22): Unknown column" (MySQL vendor error code) -> MySQL
+# DB signal 2: the numeric error code 1054 with SQLSTATE 42S22 is MySQL-specific numbering -> MySQL
+# Conclusion: MySQL
 #
 # Infrastructure signal: the X-Served-By header rotates node-a / node-b across successive requests
 # Implies: load-balanced (round-robin across multiple backend nodes)
 #
-# Database engine: PostgreSQL
+# Database engine: MySQL
 # Infrastructure: load-balanced:x-served-by-header
