@@ -1,4 +1,4 @@
-# DB signal 1: a broken input triggers an ActiveRecord::StatementInvalid wrapping a "PG::" error (PostgreSQL vendor syntax) -> PostgreSQL
+# DB signal 1: a malformed query triggers an ActiveRecord::StatementInvalid wrapping a "PG::" error (PostgreSQL vendor syntax) -> PostgreSQL
 # DB signal 2: integer auto-increment id format with LIMIT/OFFSET pagination -> relational engine, consistent with PostgreSQL
 # Conclusion: PostgreSQL
 #
