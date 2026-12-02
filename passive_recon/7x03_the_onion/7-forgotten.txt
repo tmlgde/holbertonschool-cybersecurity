@@ -1,6 +1,6 @@
 # Trace 1: portal.otono.example /static/js/otono-portal.js > old JS reference: a TODO comment points to http://forgotten.otono.example/sync and says "the old nightly sync still posts to the legacy box, decommission after Q3". It means a legacy host exists that nothing else mentions. forgotten.otono.example resolves (A 127.30.0.50)
 # Trace 2: the subdomain forgotten.otono.example resolves and answers (page "Otono Sync (legacy)"), but it is reachable from no navigation or sitemap. It means a service that is still alive but unlinked and forgotten.
-# Trace 3: the service gives a live response (HTTP 200) and shows its age -> its page says "Internal synchronisation service" and a forced error leaks "Rails.root: /var/www/otono-sync" (an old internal Rails app). It means a service launched years ago and never decommissioned.
+# Trace 3: forgotten.otono.example responds live (HTTP 200) and shows its age -> its page says "Internal synchronisation service" and a forced error leaks "Rails.root: /var/www/otono-sync" (an old internal Rails app). It means a service launched years ago and never decommissioned.
 # Convergence: the three traces point to the same box: an internal sync service, started long ago, still running, declared nowhere, found only through a comment in old JavaScript and a subdomain that resolves but is not linked.
 #
 # Undeclared service: forgotten.otono.example (endpoint http://forgotten.otono.example/sync)
