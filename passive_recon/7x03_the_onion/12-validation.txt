@@ -1,7 +1,7 @@
 # Confidence table
 # | Task | Finding | Confidence | Evidence |
-# | 1 | corporate site otono.example nginx/1.18.0 static | certain | Server header read directly, generator "Otono Static Site" |
-# | 1 | portal Django/4.2.11 at portal.otono.example behind nginx/1.18.0 | certain | Server header and generator meta read directly |
+# | 1 | corporate site otono.example nginx/1.18.0 static | certain | Server header and generator meta tag read directly, generator "Otono Static Site" |
+# | 1 | portal Django/4.2.11 at portal.otono.example behind nginx/1.18.0 | certain | Server header and generator meta tag read directly |
 # | 5 | legacy.otono.example spoofed Server header announces nginx/1.25.3 | certain | Server header read directly |
 # | 5 | legacy actual technology is Apache/2.2.15 | certain | ServerSignature + inode-size-mtime ETag + HTML 2.0 DOCTYPE error page |
 # | 6 | legacy Apache true version >= 2.2.20 | probable | ByteRange / Apache Killer behaviour (bug absent) |
