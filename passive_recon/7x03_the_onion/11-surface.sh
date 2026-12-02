@@ -12,6 +12,7 @@ grep -q  2.2.20    6-version.sh         && :   # Tache 6
 grep -qi forgotten 7-forgotten.txt      && :   # Tache 7
 grep -qi rails     8-framework.txt      && :   # Tache 8
 grep -qi mysql     9-datalayer.txt      && :   # Tache 9
+grep -qi apache    10-eol.sh            && :   # Tache 10 (composant le plus perime)
 
 best_score=-1
 best=""
@@ -34,4 +35,4 @@ rails                      4  1  4  0  1
 mysql                      4  1  4  0  1
 TABLE
 
-echo "$best"   # component:LayerN le plus prioritaire
+echo "$best"
