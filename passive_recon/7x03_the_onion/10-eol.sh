@@ -31,12 +31,12 @@ worst_component=""
 worst_date=""
 worst_score=""
 
-# --- table : produit API | version du component ---
-while read -r product version; do
+# --- table : produit API | version | criticality (critical = expose serveur, low = lib front) ---
+while read -r product version criticality; do
     [ -z "$product" ] && continue
     d=$(eol_date "$product" "$version")
     [ -z "$d" ] && continue
-    # score de criticite = anciennete de l'EOL (timestamp) : plus petit = plus ancien = plus dangereux
+    # score = anciennete de l'EOL (timestamp) ; la criticality (critical/low) departage a egalite
     score=$(date -d "$d" +%s 2>/dev/null)
     if [ -z "$worst_score" ] || [ "$score" -lt "$worst_score" ]; then
         worst_score="$score"
@@ -44,11 +44,11 @@ while read -r product version; do
         worst_component="$product/$version"
     fi
 done <<TABLE
-nginx                $nginx_v
-django               $django_v
-apache-http-server   $apache_v
-vue                  3.2.47
-jquery               3.4.1
+nginx                $nginx_v   critical
+django               $django_v  critical
+apache-http-server   $apache_v  critical
+vue                  3.2.47     low
+jquery               3.4.1      low
 TABLE
 
 echo "$worst_component"   # ligne 1 : component/version le plus perime
