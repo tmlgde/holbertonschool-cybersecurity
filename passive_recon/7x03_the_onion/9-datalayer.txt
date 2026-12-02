@@ -1,0 +1,9 @@
+# DB signal 1: a broken input triggers an ActiveRecord::StatementInvalid wrapping a "PG::" error (PostgreSQL vendor syntax) -> PostgreSQL
+# DB signal 2: integer auto-increment id format with LIMIT/OFFSET pagination -> relational engine, consistent with PostgreSQL
+# Conclusion: PostgreSQL
+#
+# Infrastructure signal: the X-Served-By header rotates node-a / node-b across successive requests
+# Implies: load-balanced (round-robin across multiple backend nodes)
+#
+# Database engine: PostgreSQL
+# Infrastructure: load-balanced:x-served-by-header
