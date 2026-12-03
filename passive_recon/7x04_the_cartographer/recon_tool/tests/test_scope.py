@@ -6,11 +6,11 @@ from core.scope import ScopeGuard
 def main():
     guard = ScopeGuard("cartograph.example")
 
-    # dans le périmètre -> doit être autorisé
+    # in-scope -> doit être autorisé
     assert guard.check("cartograph.example")
     assert guard.check("portal.cartograph.example")
 
-    # hors périmètre -> doit être bloqué
+    # out-of-scope -> doit être bloqué
     assert not guard.check("cartograph.example.attacker.test")
     assert not guard.check("evil.test")
     assert not guard.check("8.8.8.8")
