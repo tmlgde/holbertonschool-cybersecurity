@@ -6,6 +6,7 @@ class State:
 
     def __init__(self):
         self.domains = {}
+        self.subdomains = {}
         self.hosts = {}
         self.services = {}
         self.certificates = {}
@@ -22,6 +23,9 @@ class State:
 
     def add_domain(self, name, **data):
         return self._add(self.domains, name, data)
+
+    def add_subdomain(self, name, **data):
+        return self._add(self.subdomains, name, data)
 
     def add_host(self, ip, **data):
         return self._add(self.hosts, ip, data)
