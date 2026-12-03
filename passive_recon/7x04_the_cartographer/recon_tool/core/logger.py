@@ -1,19 +1,26 @@
-"""Tous les logs"""
+"""Journalisation : trace chaque action via le module logging."""
+import logging
 import sys
 
 
 class Logger:
-    """Trace les actions sur stderr, et les garde en mémoire."""
+    """Trace les actions sur stderr (module logging) et les mémorise."""
 
-    def __init__(self):
+    def __init__(self, name="recon_tool"):
         self.entries = []
+        self._logger = logging.getLogger(name)
+        self._logger.setLevel(logging.INFO)
+        if not self._logger.handlers:
+            handler = logging.StreamHandler(sys.stderr)
+            handler.setFormatter(logging.Formatter("%(message)s"))
+            self._logger.addHandler(handler)
 
     def log(self, level, message):
-        """Enregistre un message et le garde sur stderr"""
+        """Construit l'entrée, la mémorise et l'émet via logging."""
         entry = "[" + level + "] " + message
         self.entries.append(entry)
-        print(entry, file=sys.stderr)
-   
+        self._logger.info(entry)
+
     def info(self, message):
         """Action normale réussie."""
         self.log("INFO", message)
