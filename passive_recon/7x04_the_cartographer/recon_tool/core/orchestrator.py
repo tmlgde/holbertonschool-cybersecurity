@@ -1,0 +1,37 @@
+"""Calcule l'ordre d'exécution et fait circuler l'état."""
+
+
+class Orchestrator:
+    """Enregistre les modules, résout l'ordre, lance le pipeline."""
+
+    def __init__(self):
+        self.modules = {}
+
+    def register(self, module):
+        """Ajoute un module au pipeline ; refuse un nom déjà pris."""
+        if module.name in self.modules:
+            raise ValueError("nom de module déjà pris: " + module.name)
+        self.modules[module.name] = module
+
+    def resolve_order(self):
+        """Tri topologique : chaque module placé après ses dépendances."""
+        order = []
+        done = set()
+        remaining = list(self.modules.values())
+        while remaining:
+            progressed = False
+            for module in list(remaining):
+                if all(dep in done for dep in module.dependencies):
+                    order.append(module)
+                    done.add(module.name)
+                    remaining.remove(module)
+                    progressed = True
+            if not progressed:
+                raise ValueError("dépendance circulaire détectée")
+        return order
+
+    def run(self, state):
+        """Lance chaque module dans l'ordre résolu, avec l'état partagé."""
+        for module in self.resolve_order():
+            module.run(state)
+        return state
