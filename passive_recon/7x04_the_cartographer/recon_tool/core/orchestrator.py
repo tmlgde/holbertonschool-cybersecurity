@@ -4,8 +4,10 @@
 class Orchestrator:
     """Enregistre les modules, résout l'ordre, lance le pipeline."""
 
-    def __init__(self):
+    def __init__(self, scope=None, logger=None):
         self.modules = {}
+        self.scope = scope
+        self.logger = logger or Logger()
 
     def register(self, module):
         """Ajoute un module au pipeline ; refuse un nom déjà pris."""
@@ -36,6 +38,13 @@ class Orchestrator:
 
     def run(self, state):
         """Lance chaque module dans l'ordre résolu, avec l'état partagé."""
+        state.scope = self.scope
+        state.logger = self.logger
         for module in self.resolve_order():
-            module.run(state)
+            try:
+                self.logger.info("module" + module.name + "démarre")
+                module.run(state)
+            except Exception as exc:
+                self.logger.error(module.name + " a échoué " + str(exc))
+                continue
         return state
