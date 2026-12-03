@@ -14,7 +14,10 @@ class Orchestrator:
         self.modules[module.name] = module
 
     def resolve_order(self):
-        """Tri topologique : chaque module placé après ses dépendances."""
+        """Tri topologique : chaque module placé après ses dépendances.
+
+        Détecte une dépendance circulaire (circular dependency / cycle).
+        """
         order = []
         done = set()
         remaining = list(self.modules.values())
@@ -27,7 +30,8 @@ class Orchestrator:
                     remaining.remove(module)
                     progressed = True
             if not progressed:
-                raise ValueError("dépendance circulaire détectée")
+                # dépendance circulaire : un cycle rend le tri impossible
+                raise ValueError("circular dependency (cycle) détecté")
         return order
 
     def run(self, state):
