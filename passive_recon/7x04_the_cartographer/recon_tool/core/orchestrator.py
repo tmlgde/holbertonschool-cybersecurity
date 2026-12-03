@@ -1,5 +1,5 @@
 """Calcule l'ordre d'exécution et fait circuler l'état."""
-
+from core.logger import Logger
 
 class Orchestrator:
     """Enregistre les modules, résout l'ordre, lance le pipeline."""
