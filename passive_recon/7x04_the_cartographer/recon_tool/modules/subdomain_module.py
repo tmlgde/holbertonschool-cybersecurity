@@ -23,7 +23,6 @@ class SubdomainModule(ModuleBase):
         "ci", "registry", "proxy", "gateway", "auth", "sso",
     ]
 
-
     def _resolve_ip(self, name):
         """Renvoie la 1re IPv4 (A) du nom, ou None si ça ne résout pas."""
         try:
@@ -37,8 +36,14 @@ class SubdomainModule(ModuleBase):
                         for _ in range(12))
         return self._resolve_ip(label + "." + domain)
 
+    def _keep(self, ip, wildcard_ip):
+        """Wildcard filter: keep if ip != wildcard_ip, else discard it."""
+        if wildcard_ip is None:
+            return True
+        return ip != wildcard_ip
+
     def _candidates(self, domain, state):
-        """Génère les candidats : wordlist + permutations des labels connus."""
+        """Génère les candidats : wordlist + permutations des labels."""
         names = set()
 
         # labels de base : la wordlist + les sous-domaines déjà connus
@@ -57,7 +62,7 @@ class SubdomainModule(ModuleBase):
                 names.add(label + "-" + suffix + "." + domain)
 
         return names
-   
+
     def _run_subfinder(self, domain):
         """Appelle subfinder (passif) et parse sa sortie ; [] si indispo."""
         try:
@@ -74,7 +79,6 @@ class SubdomainModule(ModuleBase):
                 found.append(line)
         return found
 
-   
     def run(self, state):
         """Découvre et valide les sous-domaines, filtre le wildcard."""
         domain = state.target
@@ -88,21 +92,20 @@ class SubdomainModule(ModuleBase):
 
         internal_hit = ""   # flag 1 : un sous-domaine "interne" découvert
 
-               # 3) validation : résout, filtre le wildcard, garde les vrais
+        # 3) validation : scope, existence, puis filtre wildcard
         for name in candidates:
             if state.scope is not None and not state.scope.check(name):
-                continue                     # hors périmètre -> on saute
+                continue
             ip = self._resolve_ip(name)
             if ip is None:
-                continue                     # ne résout pas -> n'existe pas
-            if wildcard_ip is not None and ip == wildcard_ip:
-                continue                     # artefact wildcard -> faux
-            # vrai sous-domaine : on l'enregistre
+                continue
+            # filtre wildcard : on écarte (discard) si l'IP == wildcard
+            if not self._keep(ip, wildcard_ip):
+                continue
             state.add_subdomain(name, source="subdomain", ip=ip)
             state.add_host(ip, source="subdomain")
             if state.scope is not None:
                 state.scope.add_resolved_ip(ip)
-            # flag 1 : nom à connotation interne
             for marker in ("internal", "backend", "admin"):
                 if marker in name:
                     internal_hit = name
