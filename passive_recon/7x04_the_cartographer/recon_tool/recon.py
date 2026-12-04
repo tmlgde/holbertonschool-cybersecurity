@@ -2,6 +2,9 @@
 """Point d'entree de l'outil de reconnaissance The Cartographer."""
 import argparse
 import re
+import sys
+
+import dns.resolver
 
 from core.state import State
 from core.scope import ScopeGuard
@@ -141,11 +144,28 @@ def print_full_run_flags(state):
     print(len(assets))
 
 
+def _domain_resolves(domain):
+    """Verifie que le domaine resout (A ou AAAA)."""
+    for rdtype in ("A", "AAAA"):
+        try:
+            if dns.resolver.resolve(domain, rdtype):
+                return True
+        except Exception:
+            continue
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser(description="The Cartographer recon tool")
     parser.add_argument("--domain", required=True)
     parser.add_argument("--module")
     args = parser.parse_args()
+
+    # Edge case : un domaine qui ne resout pas -> sortie propre, pas de stack trace
+    if not _domain_resolves(args.domain):
+        print("Erreur : le domaine '" + args.domain + "' ne resout pas.",
+              file=sys.stderr)
+        sys.exit(1)
 
     scope = ScopeGuard(args.domain)
     state = State()
