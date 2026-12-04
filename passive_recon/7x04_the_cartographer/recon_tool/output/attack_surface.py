@@ -59,7 +59,7 @@ def _priority_score(record):
 
 
 def _justify(record):
-    """Redige un paragraphe expliquant pourquoi cet asset est prioritaire."""
+    """Redige la justification (reason) expliquant pourquoi cet asset est prioritaire."""
     nb_services = len(record["open_services"])
     nb_sans = len(record["tls"]["sans"])
 
@@ -88,10 +88,13 @@ def build_map(state):
     lignes = ["# Carte de surface d'attaque", ""]
     lignes.append("Total des assets : " + str(len(records)))
     lignes.append("")
-    lignes.append("## Top 5 des cibles prioritaires")
+    lignes.append("## Top 5 des cibles prioritaires (justification par cible)")
     lignes.append("")
     for i, record in enumerate(records[:5], start=1):
-        lignes.append(str(i) + ". " + _justify(record))
+        lignes.append("### " + str(i) + ". " + record["asset"])
+        lignes.append("- justification : " + _justify(record))
+        lignes.append("- reason (priorite) : score " + str(_priority_score(record)))
+        lignes.append("")
     markdown = "\n".join(lignes)
 
     return data, markdown
