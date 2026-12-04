@@ -12,6 +12,7 @@ from modules.portscan_module import PortscanModule
 from modules.http_fingerprint import HttpFingerprintModule
 from modules.tls_module import TlsModule
 from output.attack_surface import write_map
+from core.correlation import correlate
 
 
 MODULES = {
@@ -125,6 +126,8 @@ def _most_outdated(records):
 
 def print_full_run_flags(state):
     """Genere la carte et affiche les 3 flags du run complet."""
+    # Etape de correlation explicite (fusion des trouvailles en assets)
+    assets = correlate(state)
     data, markdown = write_map(state)
     records = data["assets"]
     if records:
@@ -132,7 +135,7 @@ def print_full_run_flags(state):
     else:
         print("")
     print(_most_outdated(records))
-    print(data["count"])
+    print(len(assets))
 
 
 def main():
