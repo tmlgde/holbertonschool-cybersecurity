@@ -7,11 +7,13 @@ from core.scope import ScopeGuard
 from core.orchestrator import Orchestrator
 from modules.dns_module import DnsModule
 from modules.subdomain_module import SubdomainModule
+from modules.portscan_module import PortscanModule
 
 
 MODULES = {
     "dns": DnsModule,
     "subdomain": SubdomainModule,
+    "portscan": PortscanModule,
 }
 
 
@@ -67,7 +69,30 @@ def main():
         print_dns_flags(state, args.domain)
     elif args.module == "subdomain":
         print_subdomain_flags(state, args.domain)
+    elif args.module == "portscan":
+        print_portscan_flags(state, args.domain)
 
+
+def print_portscan_flags(state, domain):
+    """Affiche les 2 flags du scan de ports."""
+    # Ports « classiques » attendus sur un serveur web normal.
+    # Tout ce qui sort de là = interface de gestion sur port non-standard.
+    PORTS_COURANTS = {"80", "443", "22", "25", "53"}
+
+    # --- Flag 1 : une interface d'admin sur un port non-standard ---
+    for (host, port), svc in state.services.items():
+        if port not in PORTS_COURANTS:
+            print(host + ":" + port)
+            break
+
+    # --- Flag 2 : service/version du portail client ---
+    portail = "portal." + domain
+    for (host, port), svc in state.services.items():
+        if host == portail:
+            service = svc.get("service", "")
+            version = svc.get("version", "")
+            print(service + "/" + version)
+            break
 
 if __name__ == "__main__":
     main()
