@@ -8,9 +8,13 @@ def _asset_to_dict(asset):
     """Convertit un record correle en dict serialisable (sets -> listes triees)."""
     hostnames = sorted(asset["hostnames"])
     ips = sorted(asset["ips"])
+    services = sorted(asset["services"])
 
     # Identifiant principal : un nom si on en a un, sinon une IP.
     principal = hostnames[0] if hostnames else (ips[0] if ips else "")
+
+    # Versions extraites des services (ce qui suit l'espace dans "443/https nginx/1.24").
+    versions = sorted(svc.split(" ", 1)[1] for svc in services if " " in svc)
 
     # Confiance par corroboration : combien de dimensions confirment l'asset ?
     dimensions = 0
@@ -28,7 +32,8 @@ def _asset_to_dict(asset):
         "asset": principal,
         "hostnames": hostnames,
         "network": {"ips": ips},
-        "open_services": sorted(asset["services"]),
+        "open_services": services,
+        "versions": versions,
         "tls": {"sans": sorted(asset["sans"])},
         "technologies": asset["fingerprint"],
         "confidence": confidence,
