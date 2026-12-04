@@ -1,4 +1,4 @@
-"""Moteur de corrélation : rassemble les fragments du même asset en un record enrichi."""
+"""Moteur de correlation : rassemble les fragments du meme asset en un record enrichi."""
 import ipaddress
 
 
@@ -12,23 +12,24 @@ def _is_ip(token):
 
 
 def _new_record():
-    """Crée un enregistrement enrichi vide (toutes les dimensions d'un asset)."""
+    """Cree un enregistrement enrichi vide (toutes les dimensions d'un asset)."""
     return {
-        "keys": set(),         # tous les identifiants (noms + IPs + SAN) pour recouper
-        "hostnames": set(),    # les noms de l'asset
-        "ips": set(),          # ses adresses IP
-        "ports": set(),        # ses ports ouverts
-        "services": set(),     # ses services, en texte "port/nom"
-        "sans": set(),         # les SAN de son certificat
-        "fingerprint": {},     # serveur / framework identifiés
+        "keys": set(),
+        "hostnames": set(),
+        "ips": set(),
+        "ports": set(),
+        "services": set(),
+        "sans": set(),
+        "fingerprint": {},
     }
 
 
 def _absorb(dst, src):
     """Fusionne le fragment src DANS le fragment dst."""
     for champ in ("keys", "hostnames", "ips", "ports", "services", "sans"):
-        dst[champ] |= src[champ]          # union des ensembles
+        dst[champ] |= src[champ]
     dst["fingerprint"].update(src["fingerprint"])
+
 
 def _add_token(record, token):
     """Range un identifiant : IP -> ips, sinon -> hostnames ; et toujours dans keys."""
@@ -40,18 +41,35 @@ def _add_token(record, token):
     else:
         record["hostnames"].add(token)
 
+
 def _gather(state):
-    """Transforme chaque trouvaille du state en un 'fragment' à corréler."""
+    """Transforme chaque trouvaille du state en un 'fragment' a correler."""
     fragments = []
 
-    # 1) hosts : clé = IP, la donnée porte le nom résolu
-    for ip, data in state.hosts.items():
+    # 1) domaine racine (apex) : un fragment pour le nom cible
+    for name in state.domains:
         frag = _new_record()
-        _add_token(frag, ip)
-        _add_token(frag, data.get("hostname", ""))
+        _add_token(frag, name)
         fragments.append(frag)
 
-    # 2) services : clé = (host, port)
+    # 2) sous-domaines : le pont nom <-> IP
+    for name, data in state.subdomains.items():
+        frag = _new_record()
+        _add_token(frag, name)
+        _add_token(frag, data.get("ip", ""))
+        fragments.append(frag)
+
+    # 3) hosts : seulement si le nom est connu (sinon l'IP vient des sous-domaines)
+    for ip, data in state.hosts.items():
+        hostname = data.get("hostname", "")
+        if not hostname:
+            continue
+        frag = _new_record()
+        _add_token(frag, ip)
+        _add_token(frag, hostname)
+        fragments.append(frag)
+
+    # 4) services : host(nom) + port (+ version)
     for (host, port), data in state.services.items():
         frag = _new_record()
         _add_token(frag, host)
@@ -63,7 +81,7 @@ def _gather(state):
         frag["services"].add(libelle)
         fragments.append(frag)
 
-    # 3) certificats : la donnée porte le hostname + les SAN
+    # 5) certificats : hostname + SAN
     for cle, data in state.certificates.items():
         frag = _new_record()
         _add_token(frag, data.get("hostname", ""))
@@ -72,8 +90,9 @@ def _gather(state):
             frag["sans"].add(san)
         fragments.append(frag)
 
-    # 4) technologies : clé = (host, tech)
-    for (host, tech), data in state.technologies.items():
+    # 6) technologies : (host, tech) -> fingerprint
+    for key, data in state.technologies.items():
+        host, tech = key
         frag = _new_record()
         _add_token(frag, host)
         frag["fingerprint"][tech] = data.get("version", "")
@@ -81,18 +100,18 @@ def _gather(state):
 
     return fragments
 
+
 def correlate(state):
     """Fusionne les fragments qui se recoupent -> un record enrichi par asset."""
     assets = []
     for frag in _gather(state):
-        # les assets déjà créés qui partagent AU MOINS un identifiant avec frag
         matches = [a for a in assets if a["keys"] & frag["keys"]]
         if not matches:
-            assets.append(frag)          # aucun recoupement -> nouvel asset
+            assets.append(frag)
             continue
-        cible = matches[0]               # on fusionne tout dans le premier trouvé
-        for autre in matches[1:]:        # si frag relie plusieurs assets, on les colle aussi
+        cible = matches[0]
+        for autre in matches[1:]:
             _absorb(cible, autre)
             assets.remove(autre)
-        _absorb(cible, frag)             # enfin on verse frag lui-même
+        _absorb(cible, frag)
     return assets

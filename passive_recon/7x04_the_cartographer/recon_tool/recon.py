@@ -1,6 +1,7 @@
 #!/usr/bin/python3
-"""Point d'entrée de l'outil de reconnaissance The Cartographer."""
+"""Point d'entree de l'outil de reconnaissance The Cartographer."""
 import argparse
+import re
 
 from core.state import State
 from core.scope import ScopeGuard
@@ -10,6 +11,7 @@ from modules.subdomain_module import SubdomainModule
 from modules.portscan_module import PortscanModule
 from modules.http_fingerprint import HttpFingerprintModule
 from modules.tls_module import TlsModule
+from output.attack_surface import write_map
 
 
 MODULES = {
@@ -22,7 +24,7 @@ MODULES = {
 
 
 def collect(name, chosen):
-    """Ajoute le module et ses dépendances à l'ensemble 'chosen'."""
+    """Ajoute le module et ses dependances a l'ensemble 'chosen'."""
     if name in chosen:
         return
     for dep in MODULES[name].dependencies:
@@ -46,6 +48,91 @@ def print_subdomain_flags(state, domain):
     record = state.domains.get(domain, {})
     print(record.get("internal_subdomain", ""))
     print(record.get("wildcard_ip", "no-wildcard"))
+
+
+def print_portscan_flags(state, domain):
+    """Affiche les 2 flags du scan de ports."""
+    PORTS_COURANTS = {"80", "443", "22", "25", "53"}
+    for (host, port), svc in state.services.items():
+        if port not in PORTS_COURANTS:
+            print(host + ":" + port)
+            break
+    portail = "portal." + domain
+    for (host, port), svc in state.services.items():
+        if host == portail:
+            print(svc.get("service", "") + "/" + svc.get("version", ""))
+            break
+
+
+def print_http_flags(state, domain):
+    """Affiche les 2 flags du module HTTP."""
+    portail = "portal." + domain
+    server = state.technologies.get((portail, "server"), {}).get("version", "")
+    framework = state.technologies.get((portail, "framework"), {}).get("version", "")
+    print(server)
+    print(framework)
+
+
+def print_tls_flags(state, domain):
+    """Affiche les 2 flags du module TLS."""
+    portail = "portal." + domain
+    for cle, cert in state.certificates.items():
+        if cert.get("hostname") != portail:
+            continue
+        for san in cert.get("san", []):
+            if any(m in san for m in TlsModule.INTERNAL_MARKERS):
+                print(san)
+                break
+        break
+    trouve = "no-self-signed"
+    for cle, cert in state.certificates.items():
+        if cert.get("self_signed"):
+            trouve = cle
+            break
+    print(trouve)
+
+
+def _top_endpoint(record):
+    """L'asset prioritaire sous forme host:port (ou host si pas de port)."""
+    ports = sorted(svc.split("/")[0] for svc in record["open_services"])
+    if not ports:
+        return record["asset"]
+    for p in ports:
+        if p not in ("80", "443", "22", "25", "53"):
+            return record["asset"] + ":" + p
+    return record["asset"] + ":" + ports[0]
+
+
+def _most_outdated(records):
+    """La techno la plus obsolete (plus petite version) : technology/version."""
+    tokens = []
+    for r in records:
+        for v in r.get("versions", []):
+            tokens.append(v)
+        for tech, ver in r.get("technologies", {}).items():
+            if ver:
+                tokens.append(tech + "/" + ver)
+    tokens = [t for t in tokens if re.search(r"\d", t)]
+    if not tokens:
+        return ""
+
+    def version_key(token):
+        version = token.rsplit("/", 1)[-1]
+        return [int(n) for n in re.findall(r"\d+", version)]
+
+    return min(tokens, key=version_key)
+
+
+def print_full_run_flags(state):
+    """Genere la carte et affiche les 3 flags du run complet."""
+    data, markdown = write_map(state)
+    records = data["assets"]
+    if records:
+        print(_top_endpoint(records[0]))
+    else:
+        print("")
+    print(_most_outdated(records))
+    print(data["count"])
 
 
 def main():
@@ -79,55 +166,9 @@ def main():
         print_http_flags(state, args.domain)
     elif args.module == "tls":
         print_tls_flags(state, args.domain)
+    else:
+        print_full_run_flags(state)
 
-
-def print_portscan_flags(state, domain):
-    """Affiche les 2 flags du scan de ports."""
-    # Ports « classiques » attendus sur un serveur web normal.
-    # Tout ce qui sort de là = interface de gestion sur port non-standard.
-    PORTS_COURANTS = {"80", "443", "22", "25", "53"}
-
-    # --- Flag 1 : une interface d'admin sur un port non-standard ---
-    for (host, port), svc in state.services.items():
-        if port not in PORTS_COURANTS:
-            print(host + ":" + port)
-            break
-
-    # --- Flag 2 : service/version du portail client ---
-    portail = "portal." + domain
-    for (host, port), svc in state.services.items():
-        if host == portail:
-            service = svc.get("service", "")
-            version = svc.get("version", "")
-            print(service + "/" + version)
-            break
-
-def print_http_flags(state, domain):
-    """Affiche les 2 flags du module HTTP."""
-    portail = "portal." + domain
-    tech = state.technologies.get(portail, {})
-    print(tech.get("server", ""))       # flag 1 : serveur/version
-    print(tech.get("framework", ""))    # flag 2 : frameworkdef print_tls_flags(state, domain):
-    """Affiche les 2 flags du module TLS."""
-    portail = "portal." + domain
-
-    # --- Flag 1 : un SAN interne du certificat du portail ---
-    for cle, cert in state.certificates.items():
-        if cert.get("host") != portail:
-            continue
-        for san in cert.get("san", []):
-            if any(m in san for m in TlsModule.INTERNAL_MARKERS):
-                print(san)
-                break
-        break
-
-    # --- Flag 2 : un host:port avec certif auto-signé (ou no-self-signed) ---
-    trouve = "no-self-signed"
-    for cle, cert in state.certificates.items():
-        if cert.get("self_signed"):
-            trouve = cle
-            break
-    print(trouve)
 
 if __name__ == "__main__":
     main()

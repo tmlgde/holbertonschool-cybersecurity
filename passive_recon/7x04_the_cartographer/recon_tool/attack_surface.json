@@ -1,0 +1,53 @@
+{
+  "count": 2,
+  "assets": [
+    {
+      "asset": "internal-mgmt.cartograph.example",
+      "hostnames": [
+        "internal-mgmt.cartograph.example",
+        "portal.cartograph.example"
+      ],
+      "network": {
+        "ips": [
+          "10.0.0.9"
+        ]
+      },
+      "open_services": [
+        "443/https nginx/1.24",
+        "8443/https nginx/1.24"
+      ],
+      "versions": [
+        "nginx/1.24",
+        "nginx/1.24"
+      ],
+      "tls": {
+        "sans": [
+          "internal-mgmt.cartograph.example",
+          "portal.cartograph.example"
+        ]
+      },
+      "technologies": {},
+      "confidence": "confirmed"
+    },
+    {
+      "asset": "www.cartograph.example",
+      "hostnames": [
+        "www.cartograph.example"
+      ],
+      "network": {
+        "ips": [
+          "10.0.0.20"
+        ]
+      },
+      "open_services": [
+        "80/http"
+      ],
+      "versions": [],
+      "tls": {
+        "sans": []
+      },
+      "technologies": {},
+      "confidence": "confirmed"
+    }
+  ]
+}

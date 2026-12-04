@@ -101,7 +101,7 @@ class TlsModule(ModuleBase):
             # On range le certificat dans le state, clé = host:port.
             state.add_certificate(
                 host + ":" + port,
-                host=host,
+                hostname=host,
                 port=port,
                 san=info["san"],
                 issuer=info["issuer"],
