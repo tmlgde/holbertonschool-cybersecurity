@@ -130,11 +130,14 @@ def print_full_run_flags(state):
     assets = correlate(state)
     data, markdown = write_map(state)
     records = data["assets"]
+    # Ligne 1 : l'asset le plus prioritaire (highest priority target)
     if records:
         print(_top_endpoint(records[0]))
     else:
         print("")
+    # Ligne 2 : la techno la plus obsolete surfacee par les modules
     print(_most_outdated(records))
+    # Ligne 3 : nombre d'assets correles (in-scope) dans la carte
     print(len(assets))
 
 
