@@ -30,7 +30,11 @@ class PortscanModule(ModuleBase):
                 capture_output=True, text=True, timeout=600,
             )
             return result.stdout
+        except subprocess.TimeoutExpired as exc:
+            # Network failure / timeout mid-scan: keep the partial results
+            return exc.stdout or ""
         except Exception:
+            # Other failure: no result for this target, pipeline continues
             return ""
 
 
