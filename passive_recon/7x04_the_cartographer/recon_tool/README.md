@@ -1,50 +1,190 @@
-The Cartographer — Outil de reconnaissance modulaire
+# The Cartographer — Outil de reconnaissance modulaire
 
-The Cartographer prend un domaine en entrée et produit une carte de surface d'attaque : un inventaire corrélé des hôtes, services, certificats et technologies exposés. Conçu pour la phase de reconnaissance d'un engagement, il est modulaire (chaque technique = un module) et hybride (certaines techniques codées from scratch, d'autres délèguent à des outils éprouvés).
+The Cartographer prend un domaine en entree et produit une **carte de surface
+d'attaque** : un inventaire correle des hotes, services, certificats et
+technologies exposes. Il est **modulaire** (chaque technique = un module) et
+**hybride** (certaines techniques codees from scratch, d'autres deleguent a des
+outils eprouves).
 
-Démarrage rapide
-bash
-# Run complet (tous les modules -> carte de surface d'attaque)
-./recon.py --domain example.com
+## Prerequis
 
-# Un seul module
-./recon.py --domain example.com --module dns
+- **OS** : Linux (teste sur Kali / Ubuntu 22.04).
+- **Python** : >= 3.8.
+- **Binaires externes dans le PATH** : `nmap` (scan de ports), `subfinder`
+  (enumeration passive de sous-domaines).
 
-Dépendances : Python 3, dnspython, requests, cryptography, plus les binaires nmap et subfinder.
+## Installation (reproductible)
 
-bash
-pip install --break-system-packages dnspython requests cryptography
-Architecture
+```bash
+# 1) Binaires systeme (Debian / Ubuntu / Kali)
+sudo apt update
+sudo apt install -y nmap
 
-Le projet sépare le cœur (orchestration, état, corrélation), les modules (les techniques) et la sortie (les artefacts).
+# subfinder : via le paquet de la distro...
+sudo apt install -y subfinder
+# ...ou via Go si indisponible :
+#   go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+#   export PATH="$PATH:$HOME/go/bin"
 
-core/ — le cœur
-Fichier	Rôle
-module_base.py	Classe abstraite ModuleBase : le contrat de tout module (name, dependencies, run(state)).
-state.py	State : l'entrepôt partagé. Stocke domaines, sous-domaines, hôtes, services, certificats, technologies, et déduplique (fusion par clé).
-orchestrator.py	Orchestrator : enregistre les modules, calcule l'ordre (tri topologique + détection de cycle), lance le pipeline en isolant les erreurs (un module qui échoue/timeout est loggé, le pipeline continue).
-scope.py	ScopeGuard : le périmètre. Décide si une cible (IP ou nom) est in-scope ; porte aussi le rate_limit.
-logger.py	Logger : journal unifié (info / error / blocked) vers stderr.
-correlation.py	correlate(state) : le moteur de corrélation. Fusionne les trouvailles éparses en un record enrichi par asset, en recoupant par nom, IP et SAN.
-modules/ — les techniques
-Module	Type	Rôle
-dns_module.py	from scratch	Résout A/AAAA/NS/SOA/MX/TXT(SPF/DMARC)/CAA/SRV via dnspython.
-subdomain_module.py	hybride	wordlist + permutations (from scratch) + subfinder (passif) ; détecte et filtre le wildcard DNS.
-portscan_module.py	wrapper	Scan de ports nmap (connect scan + version), parse XML, niveau de confiance.
-http_fingerprint.py	from scratch	Requêtes HTTP maîtrisées (user-agent, timeout, redirections in-scope) ; serveur / framework / langage via en-têtes + corps.
-tls_module.py	from scratch	Certificat X.509 (ssl + cryptography) : SAN, issuer, expiry, auto-signé, protocole/cipher.
-output/ — les artefacts
-Fichier	Rôle
-attack_surface.py	build_map / write_map : état corrélé → attack_surface.json (machine-readable) + attack_surface.md (résumé humain, cibles prioritaires).
-Racine
-Fichier	Rôle
-recon.py	Point d'entrée CLI : parse --domain/--module, construit scope + état, enregistre les modules, lance le pipeline, déclenche la carte.
-tests/	Tests unitaires (test_state, test_orchestrator, test_scope, test_correlation, test_attack_surface, test_edge_cases).
-Système de modules — ajouter un module
+# 2) Verifier que les binaires sont bien dans le PATH
+which nmap subfinder
+nmap --version            # ex: Nmap version 7.94
+subfinder -version        # ex: v2.6.x
 
-Tout module hérite de ModuleBase et respecte 3 points :
+# 3) Dependances Python (depuis recon_tool/)
+cd recon_tool
+pip install --break-system-packages -r requirements.txt
+```
 
-python
+> Si `subfinder` est absent, l'outil **continue** quand meme : le module
+> sous-domaines retombe sur sa seule wordlist (voir Transparence tierce).
+
+## Execution
+
+Toujours depuis le dossier `recon_tool/` (les imports `core.*`, `modules.*`,
+`output.*` sont relatifs a ce dossier) :
+
+```bash
+cd recon_tool
+chmod +x recon.py          # une seule fois
+
+# Run complet : tous les modules -> carte de surface d'attaque + 3 flags
+./recon.py --domain cartograph.example
+
+# Un seul module (+ ses dependances) : affiche les flags de ce module
+./recon.py --domain cartograph.example --module dns
+```
+
+### Exemple de sortie (run complet)
+
+Les lignes `[INFO]` partent sur **stderr** (journal), les **flags** sur **stdout** :
+
+```text
+[INFO] module dns démarre
+[INFO] dns: 2 IP, 1 NS, 2 SRV
+[INFO] module subdomain démarre
+[INFO] subdomain: 7 valides, wildcard=127.40.0.70
+[INFO] module portscan démarre
+[INFO] nmap scan: portal.cartograph.example
+[INFO] module tls démarre
+[INFO] module http démarre
+api.cartograph.example:3000      <- flag 1 : asset le plus prioritaire
+nginx/1.18.0                     <- flag 2 : techno la plus obsolete
+5                                <- flag 3 : nombre d'assets correles
+```
+
+Un domaine qui ne resout pas sort proprement (code != 0, message sur stderr) :
+
+```text
+$ ./recon.py --domain nexistepas.invalid
+Erreur : le domaine 'nexistepas.invalid' ne resout pas.
+```
+
+## Configuration
+
+Il n'y a **pas de fichier de config externe** : la configuration se fait par
+**attributs de classe** (ou argument CLI). Pour changer un reglage, on edite
+l'attribut dans le fichier indique, puis on relance.
+
+| Reglage | Ou | Defaut | Comment modifier |
+|---|---|---|---|
+| Domaine cible | argument CLI `--domain` | — | `--domain <cible>` |
+| Perimetre (scope) | `ScopeGuard(domain)` dans `recon.py` | derive du domaine | automatique ; voir `core/scope.py` |
+| Delai entre requetes HTTP | `self.rate_limit` dans `core/scope.py` | `1.0` s | editer la valeur |
+| Flags nmap | liste d'args dans `PortscanModule._run_nmap` (`modules/portscan_module.py`) | `-sT -sV -T3 -p- --host-timeout 180s` | editer la liste |
+| Seuil de confiance nmap | `PortscanModule.CONF_THRESHOLD` | `7` | editer l'attribut |
+| User-agent / timeout / redirections HTTP | `USER_AGENT`, `TIMEOUT`, `MAX_REDIRECTS`, `WELL_KNOWN` dans `modules/http_fingerprint.py` | voir fichier | editer les attributs |
+| Timeout / ports / marqueurs internes TLS | `TIMEOUT`, `TLS_PORTS`, `INTERNAL_MARKERS` dans `modules/tls_module.py` | voir fichier | editer les attributs |
+
+## Artefacts de sortie
+
+- **Quand** : generes uniquement lors d'un **run complet** (sans `--module`).
+- **Ou** : dans le **repertoire courant** d'ou `recon.py` est lance
+  (donc `recon_tool/` par defaut). Chemins par defaut `attack_surface.json` et
+  `attack_surface.md` (parametrables : `write_map(state, json_path=..., md_path=...)`).
+
+### `attack_surface.json` (machine-readable) — extrait
+
+```json
+{
+  "count": 5,
+  "assets": [
+    {
+      "asset": "api.cartograph.example",
+      "hostnames": ["api.cartograph.example", "www.cartograph.example"],
+      "network": {"ips": ["127.40.0.10", "127.40.0.20"]},
+      "open_services": ["22/ssh 8.9p1", "443/http 1.18.0"],
+      "versions": ["1.18.0", "8.9p1"],
+      "tls": {"sans": ["internal-mgmt.cartograph.example"]},
+      "technologies": {"server": "nginx/1.18.0", "framework": "Django/3.2.18"},
+      "confidence": "confirmed"
+    }
+  ]
+}
+```
+
+Chaque asset porte : hostname(s) ou IP, infos reseau, services ouverts avec
+versions, SAN TLS, technologies, et un niveau de confiance.
+
+### `attack_surface.md` (human-readable) — extrait
+
+```text
+# Carte de surface d'attaque
+
+Total des assets : 5
+
+## Top 5 des cibles prioritaires (justification par cible)
+
+### 1. api.cartograph.example
+- justification : api.cartograph.example expose 5 service(s) ouvert(s). ...
+- reason (priorite) : score 23
+```
+
+## Architecture
+
+Le projet separe le **coeur** (orchestration, etat, correlation), les **modules**
+(les techniques) et la **sortie** (les artefacts).
+
+### `core/` — le coeur
+
+| Fichier | Role |
+|---|---|
+| `module_base.py` | Classe abstraite `ModuleBase` : le **contrat** de tout module (`name`, `dependencies`, `run(state)`). |
+| `state.py` | `State` : l'**entrepot partage**. Stocke domaines, sous-domaines, hotes, services, certificats, technologies, et **deduplique**. |
+| `orchestrator.py` | `Orchestrator` : enregistre les modules, calcule l'**ordre** (tri topologique + detection de cycle), lance le pipeline en **isolant les erreurs** (echec/timeout logge, le pipeline continue). |
+| `scope.py` | `ScopeGuard` : le **perimetre** (in-scope ou non) ; porte le `rate_limit`. |
+| `logger.py` | `Logger` : journal unifie (`info` / `error` / `blocked`) vers stderr. |
+| `correlation.py` | `correlate(state)` : fusionne les trouvailles en **un record par asset**, recoupe par nom, IP et SAN. |
+
+### `modules/` — les techniques
+
+| Module | Type | Role |
+|---|---|---|
+| `dns_module.py` | from scratch | A/AAAA/NS/SOA/MX/TXT(SPF/DMARC)/CAA/SRV via `dnspython`. |
+| `subdomain_module.py` | hybride | wordlist + permutations **+** `subfinder` ; detecte/filtre le wildcard DNS. |
+| `portscan_module.py` | wrapper | `nmap` (connect scan + version), parse XML, confiance. |
+| `http_fingerprint.py` | from scratch | Requetes HTTP maitrisees ; serveur / framework / langage. |
+| `tls_module.py` | from scratch | Certificat X.509 (`ssl` + `cryptography`) : SAN, issuer, expiry, auto-signe. |
+
+### `output/` — les artefacts
+
+| Fichier | Role |
+|---|---|
+| `attack_surface.py` | `build_map` / `write_map` : etat correle -> `attack_surface.json` + `attack_surface.md`. |
+
+### Racine
+
+| Fichier | Role |
+|---|---|
+| `recon.py` | Point d'entree CLI. |
+| `requirements.txt` | Dependances Python. |
+| `tests/` | Tests unitaires. |
+
+## Systeme de modules — ajouter un module
+
+Tout module herite de `ModuleBase` et respecte 3 points :
+
+```python
 from core.module_base import ModuleBase
 
 
@@ -57,48 +197,49 @@ class MonModule(ModuleBase):
         # respecter le scope : state.scope.check(cible)
         # ecrire : state.add_service(...), state.add_technology(...), ...
         ...
+```
 
-Puis on l'enregistre dans recon.py :
+Puis on l'enregistre dans `recon.py` :
 
-python
+```python
 MODULES = {
     ...
     "monmodule": MonModule,
 }
+```
 
-L'orchestrateur place le module après ses dépendances (tri topologique), lui passe l'state partagé (avec state.scope et state.logger déjà injectés), et la corrélation fusionnera ses résultats avec le reste.
+L'orchestrateur place le module **apres ses dependances** (tri topologique) et lui
+passe l'`state` partage (avec `state.scope` et `state.logger` injectes).
 
-Usage
-./recon.py --domain <cible> [--module <nom>]
---domain (requis) : le domaine cible.
---module (optionnel) : ne lance qu'un module (+ ses dépendances) et affiche ses flags. Sans --module : run complet → génère la carte + 3 flags d'intégration (asset prioritaire, techno la plus obsolète, nombre d'assets).
-Configuration
-Périmètre / rate limit : ScopeGuard(domain) ; scope.rate_limit = délai entre requêtes HTTP.
-Scan de ports : flags nmap dans PortscanModule._run_nmap (-sT -sV -T3 -p- --host-timeout), seuil CONF_THRESHOLD.
-HTTP : USER_AGENT, TIMEOUT, MAX_REDIRECTS, WELL_KNOWN.
-TLS : TIMEOUT, TLS_PORTS, INTERNAL_MARKERS.
-Artefacts de sortie
-attack_surface.json : inventaire complet par asset (hostnames, IPs, services+versions, SAN TLS, technologies, niveau de confiance).
-attack_surface.md : résumé lisible, ouvrant sur les cibles prioritaires justifiées.
-Transparence tierce (third-party transparency)
+## Transparence tierce (third-party transparency)
 
-L'outil intègre deux outils externes plutôt que de les réécrire :
+### `nmap` (scan de ports)
+- **Ce qu'il fait** : `nmap -sT -sV -T3 -p-` ouvre une connexion TCP complete sur
+  **tous les ports**, puis interroge chaque port ouvert pour deviner service +
+  version. `-T3` = timing poli. Sortie XML (`-oX -`).
+- **Pourquoi l'integrer** : sa base de signatures de version (20+ ans) est
+  irremplacable a la main.
+- **Modes de defaillance** : scan long (timeout -> resultats partiels conserves) ;
+  hotes filtres -> faux negatifs ; `-sV` peut mal identifier un service exotique.
 
-nmap (scan de ports)
-Ce qu'il fait : nmap -sT -sV -T3 -p- ouvre une connexion TCP complète (connect scan, pas de SYN brut) sur tous les ports, puis interroge chaque port ouvert pour deviner service + version. -T3 = timing poli. Sortie XML (-oX -).
-Pourquoi l'intégrer plutôt que le recoder : la base de signatures de version de nmap est le fruit de 20+ ans de contributions ; la réécrire serait inférieur et non maintenu.
-Modes de défaillance connus : scan long (timeout → résultats partiels conservés) ; hôtes filtrés → faux négatifs ; -sV peut mal identifier un service exotique (d'où le niveau de confiance).
-subfinder (sous-domaines passifs)
-Ce qu'il fait : agrège des sources passives (certificate transparency, moteurs, bases) pour lister des sous-domaines sans interroger directement la cible.
-Pourquoi l'intégrer : l'accès aux sources passives et leur parsing sont un travail à part entière, déjà résolu et maintenu.
-Modes de défaillance : dépend de sources externes (peut renvoyer vide ou obsolète) ; si le binaire est absent, le module continue avec sa seule wordlist.
+### `subfinder` (sous-domaines passifs)
+- **Ce qu'il fait** : agrege des sources passives (certificate transparency,
+  moteurs) sans interroger directement la cible.
+- **Pourquoi l'integrer** : acces et parsing des sources deja resolus/maintenus.
+- **Modes de defaillance** : depend de sources externes ; binaire absent -> le
+  module continue avec la wordlist seule.
 
-Les sorties de ces outils sont re-validées par The Cartographer (résolution, scope, filtre wildcard) avant d'entrer dans l'état : pas de confiance aveugle.
+Les sorties de ces outils sont **re-validees** (resolution, scope, filtre
+wildcard) avant d'entrer dans l'etat : pas de confiance aveugle.
 
-Limites et risques résiduels
-Reconnaissance, pas exploitation : l'outil cartographie, il n'attaque pas.
-Dépend de la résolution DNS : un domaine qui ne résout pas → sortie propre, aucune carte.
-Énumération non exhaustive : sous-domaines basés sur wordlist + sources passives ; des hôtes sans trace publique peuvent être manqués.
-Confiance variable : confirmed / probable reflètent la corroboration ; un service vu par un seul module reste incertain.
-Risques résiduels tiers : nmap (-sV) et subfinder peuvent produire des faux positifs/négatifs hors du contrôle de l'outil ; leurs sorties sont des indices, pas des vérités.
-Scope strict : tout ce qui est hors périmètre est bloqué et loggé ; par conception l'outil ne sort jamais du scope.
+## Limites et risques residuels
+
+- **Reconnaissance, pas exploitation** : l'outil cartographie, il n'attaque pas.
+- **Depend de la resolution DNS** : domaine non resolvable -> sortie propre.
+- **Enumeration non exhaustive** : wordlist + sources passives ; hotes sans trace
+  publique potentiellement manques.
+- **Confiance variable** : `confirmed` / `probable` refletent la corroboration.
+- **Risques residuels tiers** : faux positifs/negatifs de `nmap`/`subfinder` hors
+  controle de l'outil.
+- **Scope strict** : hors-perimetre bloque et logge ; l'outil ne sort jamais du
+  scope.
