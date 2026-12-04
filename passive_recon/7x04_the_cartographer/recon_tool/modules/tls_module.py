@@ -20,7 +20,7 @@ class TlsModule(ModuleBase):
     TLS_PORTS = {"443", "8443", "993", "995", "465"}
 
     # Marqueurs qui trahissent un nom interne dans un SAN (pour le flag 1).
-    INTERNAL_MARKERS = ("internal", "mgmt", "intranet", "corp", "local", "lan", "backend")
+    INTERNAL_MARKERS = ("internal", "admin",  "mgmt", "intranet", "corp", "local", "lan", "backend")
 
     def _targets(self, state):
         """Construit la liste des (host, port) qui parlent TLS."""
