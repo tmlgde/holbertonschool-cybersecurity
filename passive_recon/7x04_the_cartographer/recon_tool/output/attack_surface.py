@@ -90,6 +90,9 @@ def build_map(state):
     lignes.append("")
     lignes.append("## Top 5 des cibles prioritaires (justification par cible)")
     lignes.append("")
+    if not records:
+        # Edge case: empty correlated state -> if no asset, a valid empty map
+        lignes.append("_Aucun asset correle (empty attack surface map)._")
     for i, record in enumerate(records[:5], start=1):
         lignes.append("### " + str(i) + ". " + record["asset"])
         lignes.append("- justification : " + _justify(record))
