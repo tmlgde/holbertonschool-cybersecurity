@@ -8,12 +8,14 @@ from core.orchestrator import Orchestrator
 from modules.dns_module import DnsModule
 from modules.subdomain_module import SubdomainModule
 from modules.portscan_module import PortscanModule
+from modules.http_fingerprint import HttpFingerprintModule
 
 
 MODULES = {
     "dns": DnsModule,
     "subdomain": SubdomainModule,
     "portscan": PortscanModule,
+    "http": HttpFingerprintModule,
 }
 
 
@@ -71,6 +73,8 @@ def main():
         print_subdomain_flags(state, args.domain)
     elif args.module == "portscan":
         print_portscan_flags(state, args.domain)
+    elif args.module == "http":
+        print_http_flags(state, args.domain)
 
 
 def print_portscan_flags(state, domain):
@@ -93,6 +97,13 @@ def print_portscan_flags(state, domain):
             version = svc.get("version", "")
             print(service + "/" + version)
             break
+
+def print_http_flags(state, domain):
+    """Affiche les 2 flags du module HTTP."""
+    portail = "portal." + domain
+    tech = state.technologies.get(portail, {})
+    print(tech.get("server", ""))       # flag 1 : serveur/version
+    print(tech.get("framework", ""))    # flag 2 : framework
 
 if __name__ == "__main__":
     main()
