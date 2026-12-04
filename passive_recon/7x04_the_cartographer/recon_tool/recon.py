@@ -161,7 +161,7 @@ def main():
     parser.add_argument("--module")
     args = parser.parse_args()
 
-    # Edge case : un domaine qui ne resout pas -> sortie propre, pas de stack trace
+    # Edge case: non-resolving domain -> clear handled error message, clean exit (no stack trace)
     if not _domain_resolves(args.domain):
         print("Erreur : le domaine '" + args.domain + "' ne resout pas.",
               file=sys.stderr)
