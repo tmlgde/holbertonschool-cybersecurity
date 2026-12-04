@@ -56,7 +56,11 @@ def _gather(state):
         frag = _new_record()
         _add_token(frag, host)
         frag["ports"].add(port)
-        frag["services"].add(port + "/" + data.get("service", ""))
+        libelle = port + "/" + data.get("service", "")
+        version = data.get("version", "")
+        if version:
+            libelle = libelle + " " + version
+        frag["services"].add(libelle)
         fragments.append(frag)
 
     # 3) certificats : la donnée porte le hostname + les SAN
