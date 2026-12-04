@@ -111,12 +111,10 @@ def _most_outdated(records):
     """La techno la plus obsolete (plus petite version) : technology/version."""
     tokens = []
     for r in records:
-        for v in r.get("versions", []):
-            tokens.append(v)
-        for tech, ver in r.get("technologies", {}).items():
-            if ver:
-                tokens.append(tech + "/" + ver)
-    tokens = [t for t in tokens if re.search(r"\d", t)]
+        # Les valeurs de technologies sont deja au format "nom/version"
+        for ver in r.get("technologies", {}).values():
+            if ver and "/" in ver:
+                tokens.append(ver)
     if not tokens:
         return ""
 
