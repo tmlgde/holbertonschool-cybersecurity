@@ -22,10 +22,10 @@ class PortscanModule(ModuleBase):
         return targets
    
     def _run_nmap(self, target):
-        """Lance nmap (connect scan, -sV, T4, full range) ; renvoie le XML."""
+        """Lance nmap (connect scan, -sV, T3, full range) ; renvoie le XML."""
         try:
             result = subprocess.run(
-                ["nmap", "-sT", "-sV", "-T4", "-p-", "--open",
+                ["nmap", "-sT", "-sV", "-T3", "-p-", "--open",
                  "-oX", "-", target],
                 capture_output=True, text=True, timeout=600,
             )
