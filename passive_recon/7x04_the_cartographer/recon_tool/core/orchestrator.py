@@ -1,4 +1,6 @@
 """Calcule l'ordre d'exécution et fait circuler l'état."""
+import subprocess
+
 from core.logger import Logger
 
 class Orchestrator:
@@ -44,6 +46,10 @@ class Orchestrator:
             try:
                 self.logger.info("module" + module.name + "démarre")
                 module.run(state)
+            except (TimeoutError, subprocess.TimeoutExpired) as exc:
+                # Module timeout : capture, logge, et le pipeline continue
+                self.logger.error(module.name + " timeout: " + str(exc))
+                continue
             except Exception as exc:
                 self.logger.error(module.name + " a échoué " + str(exc))
                 continue
