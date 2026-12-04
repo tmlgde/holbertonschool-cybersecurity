@@ -9,6 +9,7 @@ from modules.dns_module import DnsModule
 from modules.subdomain_module import SubdomainModule
 from modules.portscan_module import PortscanModule
 from modules.http_fingerprint import HttpFingerprintModule
+from modules.tls_module import TlsModule
 
 
 MODULES = {
@@ -16,6 +17,7 @@ MODULES = {
     "subdomain": SubdomainModule,
     "portscan": PortscanModule,
     "http": HttpFingerprintModule,
+    "tls": TlsModule,
 }
 
 
@@ -75,6 +77,8 @@ def main():
         print_portscan_flags(state, args.domain)
     elif args.module == "http":
         print_http_flags(state, args.domain)
+    elif args.module == "tls":
+        print_tls_flags(state, args.domain)
 
 
 def print_portscan_flags(state, domain):
@@ -103,7 +107,27 @@ def print_http_flags(state, domain):
     portail = "portal." + domain
     tech = state.technologies.get(portail, {})
     print(tech.get("server", ""))       # flag 1 : serveur/version
-    print(tech.get("framework", ""))    # flag 2 : framework
+    print(tech.get("framework", ""))    # flag 2 : frameworkdef print_tls_flags(state, domain):
+    """Affiche les 2 flags du module TLS."""
+    portail = "portal." + domain
+
+    # --- Flag 1 : un SAN interne du certificat du portail ---
+    for cle, cert in state.certificates.items():
+        if cert.get("host") != portail:
+            continue
+        for san in cert.get("san", []):
+            if any(m in san for m in TlsModule.INTERNAL_MARKERS):
+                print(san)
+                break
+        break
+
+    # --- Flag 2 : un host:port avec certif auto-signé (ou no-self-signed) ---
+    trouve = "no-self-signed"
+    for cle, cert in state.certificates.items():
+        if cert.get("self_signed"):
+            trouve = cle
+            break
+    print(trouve)
 
 if __name__ == "__main__":
     main()
