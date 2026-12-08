@@ -16,4 +16,4 @@ rpcclient -U "" -N "$TARGET" -c "lsaquery" 2>/dev/null \
   | awk -F': ' '/Domain Name:/ { print $2 }'
 
 # 3) Tentative d'enumeration des utilisateurs (observee), renvoyee sur stderr
-rpcclient -U "" -N "$TARGET" -c "enumdomusers" 1>&2
+rpcclient -U "" -N "$TARGET" -c "enumdomusers" >/dev/null 2>&1
