@@ -4,7 +4,7 @@ TARGET="files.carmichael.lab"
 
 smbclient -L "//$TARGET" -N 2>/dev/null \
 	| awk '$2 == "Disk" { print $1 } '\
-	| grep -vE '\$$' \
+	| grep -vE 'ADMIN\$|C\$|IPC\$|print\$|NETLOGON|SYSVOL' \
 	| grep -w public
 
 rpcclient -U "" -N "$TARGET" -c "lsaquery" 2>/dev/null \
