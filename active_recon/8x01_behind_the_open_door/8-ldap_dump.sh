@@ -2,6 +2,13 @@
 LDAP="ldap://directory.carmichael.lab"
 BASE="DC=carmichael,DC=local"   # base DN recuperee a la tache 2
 
+# Schema de cet annuaire OpenLDAP (recon du DIT complet) :
+#   users     -> objectClass inetOrgPerson
+#   groups    -> objectClass groupOfNames
+#   OUs       -> objectClass organizationalUnit
+#   computers -> objectClass device
+
+
 # --- 1) Nombre de comptes utilisateurs -------------------------------------
 # En OpenLDAP un vrai compte porte la classe inetOrgPerson.
 ldapsearch -x -H "$LDAP" -b "$BASE" "(objectClass=inetOrgPerson)" dn 2>/dev/null \
