@@ -9,7 +9,7 @@ ldapsearch -x -H "$LDAP" -b "$BASE" "(objectClass=inetOrgPerson)" dn 2>/dev/null
 
 # --- 2) Groupe qui confere REELLEMENT le pouvoir ---------------------------
 # Piege : un groupe peut avoir un titre prestigieux (Administrators) mais
-# n'etre rempli que de comptes desactives (employeeType: disabled).
+# n'etre rempli que de user desactives (employeeType: disabled).
 # On ne garde que les groupes "admin" dont AU MOINS un membre est "active".
 for g in $(ldapsearch -x -H "$LDAP" -b "$BASE" \
            "(&(objectClass=groupOfNames)(cn=*dmin*))" cn 2>/dev/null \
