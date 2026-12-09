@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """10-correlate.py - Tache 10 : correlation SMB / SNMP / LDAP.
 
 On NE re-scanne pas : on relit nos propres findings (fichiers normalises sous
