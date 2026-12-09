@@ -9,10 +9,10 @@ BASE="DC=carmichael,DC=local"   # base DN recuperee a la tache 2
 #   computers -> objectClass device
 
 
-# --- 1) Nombre de comptes utilisateurs -------------------------------------
+# --- 1) Count user objects ----------------------------
 # En OpenLDAP un vrai compte porte la classe inetOrgPerson.
 ldapsearch -x -H "$LDAP" -b "$BASE" "(objectClass=inetOrgPerson)" dn 2>/dev/null \
-  | grep -c '^dn:'
+  | grep -c '^dn:' | wc -l
 
 # --- 2) Groupe qui confere REELLEMENT le pouvoir ---------------------------
 # Piege : un groupe peut avoir un titre prestigieux (Administrators) mais
