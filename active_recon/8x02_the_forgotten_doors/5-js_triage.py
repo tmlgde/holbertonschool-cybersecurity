@@ -2,7 +2,7 @@
 """5-js_triage.py - Tri des references JS : signal interne vivant vs bruit.
 
 On collecte tout le JS, on extrait hosts et endpoints, on separe l'interne
-(*.driftwood.example) du bruit externe, et on sonde la vie : un host interne
+(*.driftwood.example) du bruit external, et on sonde la vie : un host interne
 vivant est le signal ; une route qui repond 410 est un fossile, pas une trouvaille.
 """
 
@@ -27,7 +27,7 @@ def get_text(url):
 
 
 def initial_scripts(base):
-    """Les script src de la page, resolus en URLs absolues."""
+    """Les balises de script src de la page, resolues en URLs absolues."""
     soup = BeautifulSoup(get_text(base), "html.parser")
     scripts = []
     for tag in soup.find_all("script"):
@@ -72,6 +72,11 @@ def is_internal(host):
     return host == DOMAIN or host.endswith("." + DOMAIN)
 
 
+def is_external(host):
+    """External = host tiers / bruit : cdn, analytics, sentry, maps, etc."""
+    return not is_internal(host)
+
+
 def status_of(url):
     """Code HTTP d'une URL ; None si injoignable."""
     try:
@@ -87,7 +92,7 @@ def main():
     base_host = urlparse(base).hostname
     hosts, endpoints = extract_references(all_js_text(base))
     for host in sorted(hosts):
-        if not is_internal(host) or host == base_host:
+        if is_external(host) or host == base_host:
             continue
         code = status_of("http://" + host + "/")
         if code and code < 400:
