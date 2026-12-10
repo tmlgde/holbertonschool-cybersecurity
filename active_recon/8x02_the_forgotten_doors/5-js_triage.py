@@ -27,7 +27,7 @@ def get_text(url):
 
 
 def initial_scripts(base):
-    """Les <script src=...> de la page, resolus en URLs absolues."""
+    """Les script src de la page, resolus en URLs absolues."""
     soup = BeautifulSoup(get_text(base), "html.parser")
     scripts = []
     for tag in soup.find_all("script"):
