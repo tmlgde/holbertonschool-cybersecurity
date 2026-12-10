@@ -16,8 +16,11 @@ UA = "Ridgeline-Recon/1.0"
 TIMEOUT = 5
 
 ENDPOINT_PATTERNS = [
+        # motif 1: chemin absolu "/api/..." (absolute paths)
     r'''['"](/[A-Za-z0-9_./-]+)['"]''',
+        # motif 2: appels fetch(...) et axios.get(...)
     r'''(?:fetch|axios\.\w+)\(\s*['"]([^'"]+)['"]''',
+        # motif 3: routes templatees (templates) avec ${...} en backticks
     r'''`(/[^`]*\$\{[^`]*\}[^`]*)`''',
 ]
 
