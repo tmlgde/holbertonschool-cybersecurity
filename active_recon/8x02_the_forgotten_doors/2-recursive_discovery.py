@@ -89,8 +89,8 @@ def detect_extensions(base):
     return tech_extensions
 
 
-def explore(base, path, signature, exts, depth):
-    """Explore un repertoire : sous-dossiers (recursion) et fichiers."""
+def explore(base, path, signature, exts, depth, seen):
+    """Explore un repertoire ; deduplique via le set 'seen' (chemins vus)."""
     if depth == 0:
         return
     with open(WORDLIST) as handle:
@@ -100,15 +100,21 @@ def explore(base, path, signature, exts, depth):
                 continue
             child = path + "/" + word
             if is_directory(base, child, signature):
+                if child in seen:          # deja visite -> on saute (dedup)
+                    continue
+                seen.add(child)
                 print("[+] %s/" % child)
-                explore(base, child, signature, exts, depth - 1)
+                explore(base, child, signature, exts, depth - 1, seen)
             else:
                 for ext in exts:
-                    result = fetch(base + child + ext)
-                    if breaks(result, signature):
-                        status, length, fp = result
-                        print("[+] %s%s   %d len=%d"
-                              % (child, ext, status, length))
+                    found = child + ext
+                    if breaks(fetch(base + found), signature):
+                        if found in seen:
+                            continue
+                        seen.add(found)
+                        result = fetch(base + found)
+                        print("[+] %s   %d len=%d"
+                              % (found, result[0], result[1]))
 
 
 def top_directories(base, signature):
@@ -130,9 +136,4 @@ def main():
     base = sys.argv[1].rstrip("/")
     signature = baseline(base)
     exts = detect_extensions(base)
-    for topdir in top_directories(base, signature):
-        explore(base, topdir, signature, exts, DEPTH)
-
-
-if __name__ == "__main__":
-    main()
+    seen = set()
