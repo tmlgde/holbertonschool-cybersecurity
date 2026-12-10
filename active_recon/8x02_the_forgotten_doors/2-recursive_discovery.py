@@ -64,19 +64,29 @@ def is_directory(base, path, signature):
 
 
 def detect_extensions(base):
-    """Choisit les extensions selon la techno revelee par les en-tetes."""
+    """Mappe la techno observee (en-tetes) vers ses extensions probables.
+
+    On s'appuie sur un dict (extension_map) techno -> extensions, au lieu
+    d'une seule liste aveugle universelle.
+    """
     try:
         resp = requests.get(base, headers={"User-Agent": UA}, timeout=TIMEOUT)
     except requests.RequestException:
         return [".bak"]
-    powered = resp.headers.get("X-Powered-By", "").lower()
-    server = resp.headers.get("Server", "").lower()
-    exts = [".bak", ".old", ".conf", ".txt"]
-    if "php" in powered or "php" in server:
-        exts.append(".php")
-    if "asp" in powered:
-        exts.append(".aspx")
-    return exts
+    banner = (resp.headers.get("X-Powered-By", "") + " " +
+              resp.headers.get("Server", "")).lower()
+    extension_map = {
+        "php": [".php", ".php.bak"],
+        "asp": [".aspx", ".asp"],
+        "node": [".js", ".json"],
+        "nginx": [".conf"],
+        "apache": [".htaccess"],
+    }
+    tech_extensions = [".bak", ".old", ".conf", ".txt"]
+    for tech, exts in extension_map.items():
+        if tech in banner:
+            tech_extensions += exts
+    return tech_extensions
 
 
 def explore(base, path, signature, exts, depth):
