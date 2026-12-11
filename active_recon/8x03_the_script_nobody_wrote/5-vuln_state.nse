@@ -8,6 +8,7 @@ author = "Ridgeline"
 license = "Same as Nmap--See https://nmap.org/book/man-legal.html"
 categories = {"vuln", "safe"}
 
+local nmap = require "nmap"
 local shortport = require "shortport"
 local stdnse = require "stdnse"
 local string = require "string"
@@ -29,6 +30,7 @@ confirmation comportementale est requise avant toute affirmation de faille.]],
   }
   local report = vulns.Report:new(SCRIPT_NAME, host, port)
 
+  -- 1) lire la version
   local root = http.get(host, port, "/")
   if not root or not root.body then
     return report:make_output(vuln)
@@ -39,11 +41,21 @@ confirmation comportementale est requise avant toute affirmation de faille.]],
     return report:make_output(vuln)
   end
 
+  -- version matche l'avis -> SOUPCON (jamais VULN sur la version seule)
   vuln.state = vulns.STATE.LIKELY_VULN
 
-  local probe = http.get(host, port, "/vuln-check")
-  local confirmed = probe and probe.body
-    and string.find(probe.body, "accepted%-without%-auth")
+  -- 2) sonde comportementale ACTIVE : on envoie (send) un probe avant tout VULN
+  local confirmed = false
+  local socket = nmap.new_socket()
+  socket:set_timeout(5000)
+  if socket:connect(host, port, "ssl") then
+    socket:send("GET /vuln-check HTTP/1.0\r\n\r\n")
+    local status, data = socket:receive_lines(10)
+    socket:close()
+    if status and string.find(data, "accepted%-without%-auth") then
+      confirmed = true
+    end
+  end
 
   if confirmed then
     vuln.state = vulns.STATE.VULN
