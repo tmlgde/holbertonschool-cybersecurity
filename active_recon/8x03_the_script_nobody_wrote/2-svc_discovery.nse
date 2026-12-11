@@ -21,6 +21,7 @@ action = function(host, port)
   if not ok then
     return nil
   end
+  socket:send("HELLO\r\n")
   local status, banner = socket:receive_lines(1)
   socket:close()
   if not status then
