@@ -10,6 +10,7 @@ categories = {"discovery", "safe"}
 local shortport = require "shortport"
 local http = require "http"
 local string = require "string"
+local stdnse = require "stdnse"
 
 portrule = shortport.port_or_service(8080, "http")
 
@@ -27,5 +28,8 @@ action = function(host, port)
   if not build then
     return nil
   end
-  return "management console build tag: " .. build
+  -- sortie structuree NSE : stdnse.output_table (ou stdnse.format_output)
+  local output = stdnse.output_table()
+  output["management console build tag"] = build
+  return output
 end
