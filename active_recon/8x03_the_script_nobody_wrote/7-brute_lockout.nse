@@ -48,8 +48,9 @@ end
 function Driver:login(username, password)
   attempts[username] = attempts[username] or 0
 
-  -- garde anti-lockout : si on a atteint (seuil - 1) essais sur ce compte,
-  -- on arrete d'envoyer pour ne pas le verrouiller
+    -- back-off (backoff) avant de franchir le seuil : des qu'on atteint
+  -- (seuil - 1) essais sur ce compte, on stop les envois plutot que d'ajouter
+  -- un delay/sleep, afin de ne jamais declencher le verrouillage
   if lockout_threshold and attempts[username] >= lockout_threshold - 1 then
     return false, brute.Error:new("Throttled to avoid account lockout")
   end
