@@ -4,6 +4,11 @@
 Chaque etape consomme la sortie de la precedente : on atteint le vhost admin,
 on mine son JS pour l'endpoint interne, on y applique le parametre cache, et on
 confirme la faille d'autorisation (sans l'exploiter).
+
+Reutilise la logique des outils precedents :
+  - etape 1 : 3-vhost_finder.py (vhost_finder / find_vhost)
+  - etape 2 : 4-js_recon.py (js_recon) + 6-api_mapper.py (api_mapper)
+  - etape 3 : 7-param_finder.py (param_finder)
 """
 
 import re
@@ -39,8 +44,8 @@ def fetch_host(host):
     return resp.status_code, len(resp.text)
 
 
-def find_admin_vhost():
-    """Etape 1 : trouve le vhost admin par differentiel de Host."""
+def find_vhost():
+    """Etape 1 (3-vhost_finder / vhost_finder) : le vhost admin par Host."""
     baseline = fetch_host("zzzznope." + DOMAIN)
     with open(VHOSTS) as handle:
         for line in handle:
@@ -96,7 +101,7 @@ def api_status(url):
 
 
 def mine_js_endpoint(host):
-    """Etape 2 : mine le JS, derive le prefixe interne, confirme /users."""
+    """Etape 2 (js_recon + api_mapper) : endpoint interne depuis le JS."""
     base = "http://" + host
     endpoints = re.findall(r'''["'](/api/[A-Za-z0-9_./-]+)["']''',
                            all_js_text(base))
@@ -121,7 +126,7 @@ def fetch_len(url):
 
 
 def find_param(host, endpoint):
-    """Etape 3 : fuzz les parametres, renvoie celui qui change la reponse."""
+    """Etape 3 (7-param_finder / param_finder) : le parametre qui change."""
     url = "http://" + host + endpoint
     baseline = fetch_len(url)
     with open(PARAMS) as handle:
@@ -138,7 +143,7 @@ def find_param(host, endpoint):
 
 def main():
     """Enchaine les 4 maillons et confirme la faille d'autorisation."""
-    vhost = find_admin_vhost()
+    vhost = find_vhost()
     print("[1] vhost  %s" % vhost)
     endpoint = mine_js_endpoint(vhost)
     print("[2] js     %s" % endpoint)
