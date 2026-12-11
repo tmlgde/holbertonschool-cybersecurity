@@ -17,6 +17,7 @@ local string = require "string"
 local table = require "table"
 local brute = require "brute"
 local creds = require "creds"
+local unpwdb = require "unpwdb"
 
 -- le script s'arme uniquement sur le port 9700 / service talvi
 portrule = shortport.port_or_service(9700, "talvi")
