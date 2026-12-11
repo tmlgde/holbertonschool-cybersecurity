@@ -36,6 +36,8 @@ function Driver:login(username, password)
   self.socket:send("AUTH " .. username .. " " .. password .. "\r\n")
   local status, data = self.socket:receive_lines(3)
   if status and string.find(data, "AUTH%-OK") then
+	  nmap.registry.talvi = nmap.registry.talvi or {}
+	  nmap.registry.talvi.cred = username .. ":" .. password
     return true, creds.Account:new(username, password, creds.State.VALID)
   end
   return false, brute.Error:new("Invalid credentials")
