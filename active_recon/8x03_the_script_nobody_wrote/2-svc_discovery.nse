@@ -1,3 +1,19 @@
+description = [[
+Sonde de decouverte du service de management Talvi sur le port 9700 :
+ouvre un socket, echange avec le service, et en parse le detail d'identification.
+]]
+
+author = "Ridgeline"
+license = "Same as Nmap--See https://nmap.org/book/man-legal.html"
+categories = {"discovery", "safe"}
+
+local nmap = require "nmap"
+local shortport = require "shortport"
+local stdnse = require "stdnse"
+local string = require "string"
+
+portrule = shortport.port_or_service(9700, "talvi")
+
 action = function(host, port)
   local socket = nmap.new_socket()
   socket:set_timeout(5000)
