@@ -39,6 +39,9 @@ repond a un probe privilegie sans exiger d'authentification.]],
   if status and string.find(data, "accepted%-without%-auth") then
     vuln.state = vulns.STATE.VULN
     vuln.check_results = {"Behavioral probe returned the privileged response"}
+    -- on depose le finding confirme dans le registry (consolidation Task 8)
+    nmap.registry.talvi = nmap.registry.talvi or {}
+    nmap.registry.talvi.vuln = vuln.title
   end
 
   return report:make_output(vuln)
