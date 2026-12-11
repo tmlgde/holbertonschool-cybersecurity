@@ -37,6 +37,11 @@ action = function(host, port)
   port.version.product = product
   port.version.version = version
   nmap.set_port_version(host, port, "hardmatched")
+
+  -- on depose le finding dans le registry pour la consolidation (Task 8)
+  nmap.registry.talvi = nmap.registry.talvi or {}
+  nmap.registry.talvi.version = product .. " " .. version
+
   local output = stdnse.output_table()
   output["version"] = product .. " " .. version
   return output
