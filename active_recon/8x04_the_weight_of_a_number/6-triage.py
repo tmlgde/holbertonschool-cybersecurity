@@ -48,6 +48,7 @@ def triage(findings, crit):
     return result
 
 
+# Entree : correlated.json (fiches fusionnées)
 findings = json.load(open(sys.argv[1]))
 model = json.load(open("context/asset_model.json"))
 crit = build_criticality(model)
