@@ -15,6 +15,7 @@ CHECKS = {
 def http_get(target, path):
     """Requete GET SAFE sur la copie live ; renvoie (status, corps)."""
     # live-system : requete HTTP SAFE (GET / HEAD / OPTIONS)), lecture seule
+    # requete aussi HTTP, request
     url = "http://%s:8080%s" % (target, path)
     req = urllib.request.Request(url, headers={"Host": target})
     try:
@@ -33,6 +34,7 @@ def verify_one(finding, target):
         return "unverifiable", "no safe live check available for this finding"
 
     status, body = http_get(target, path)
+    # evidence from the real response / banner (status + body),not scanner
     if status != 200:
         msg = "claimed resource returns % on the live host" % status
         return "refuted", msg
