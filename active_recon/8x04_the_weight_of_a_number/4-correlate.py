@@ -31,6 +31,7 @@ def correlate(findings, asset_map):
     groups = {}
     for finding in findings:
         canon = asset_map.get(finding["asset"], finding["asset"])
+        # match par CVE, hote: meme flaw et meme service, pas par titre
         cves = get_cves(finding)
         if cves:
             key = (cves[0], canon)
