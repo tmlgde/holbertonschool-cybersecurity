@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Normaliseur : lit Nikto ou OpenVAS et les met dans le schema unifie."""
+"""Normaliseur : lit Nikto, OpenVAS ou Nessus et les met dans un schema unifie."""
 import sys
 import json
 import xml.etree.ElementTree as ET
@@ -30,6 +30,15 @@ THREAT_TO_SEVERITY = {
     "medium": "medium",
     "low": "low",
     "log": "info",
+}
+
+# Nessus donne une severity numerique 0-4 : on la traduit en mots du schema.
+NESSUS_SEVERITY = {
+    "0": "info",
+    "1": "low",
+    "2": "medium",
+    "3": "high",
+    "4": "critical",
 }
 
 
@@ -112,12 +121,42 @@ def parse_openvas(root):
     return findings
 
 
+def parse_nessus(root):
+    """Parcourt le rapport Nessus et renvoie la liste des findings."""
+    findings = []
+    counter = 0
+    for host in root.iter("ReportHost"):
+        asset = host.get("name")
+        for tag in host.iter("tag"):
+            if tag.get("name") == "host-fqdn":
+                asset = tag.text
+        for item in host.iter("ReportItem"):
+            counter += 1
+            severity = NESSUS_SEVERITY.get(item.get("severity"), "info")
+            description = item.findtext("description", default="").strip()
+            cve = []
+            for node in item.iter("cve"):
+                cve.append(node.text)
+            findings.append({
+                "id": "F-NES-%03d" % counter,
+                "asset": asset,
+                "source": "nessus",
+                "severity": severity,
+                "confidence": 0.9,
+                "cve": cve,
+                "description": description,
+            })
+    return findings
+
+
 root = ET.parse(sys.argv[1]).getroot()
 
 if root.tag == "niktoscan":
     findings = parse_nikto(root)
 elif root.tag == "report":
     findings = parse_openvas(root)
+elif root.tag == "NessusClientData_v2":
+    findings = parse_nessus(root)
 else:
     findings = []
 
