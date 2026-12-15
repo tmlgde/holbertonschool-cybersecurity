@@ -14,6 +14,7 @@ CHECKS = {
 
 def http_get(target, path):
     """Requete GET SAFE sur la copie live ; renvoie (status, corps)."""
+    # live-system : requete HTTP SAFE (GET / HEAD / OPTIONS)), lecture seule
     url = "http://%s:8080%s" % (target, path)
     req = urllib.request.Request(url, headers={"Host": target})
     try:
