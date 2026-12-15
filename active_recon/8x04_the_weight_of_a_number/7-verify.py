@@ -61,6 +61,7 @@ def verify(findings, target):
         })
     return result
 
+
 # Entree: needs_verification.json
 path = sys.argv[1]
 target = sys.argv[sys.argv.index("--target") + 1]
