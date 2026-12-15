@@ -35,6 +35,14 @@ def max_severity(members):
             best = member["severity"]
     return best
 
+def max_confidence(members):
+    """Memem fonctionnement que severity mais pour la confidence"""
+    best = 0.0
+    for member in members:
+        if member["confidence"] > best:
+            best = member["confidence"]
+    return best
+
 
 def correlate(findings, asset_map):
     """Groupe par (CVE, hote canonique) ; renvoie les findings fusionnes."""
@@ -73,6 +81,7 @@ def correlate(findings, asset_map):
             "asset": group["asset"],
             "sources": sources,
             "classification": classification,
+            "confidence": max_confidence(group["members"]),
         }
 
         # coverage gap : un VRAI vuln (CVE + grave) que SEUL un scanner a vu
