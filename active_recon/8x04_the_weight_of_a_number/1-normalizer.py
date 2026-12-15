@@ -132,6 +132,7 @@ def parse_nessus(root):
                 asset = tag.text
         for item in host.iter("ReportItem"):
             counter += 1
+            plugin_id = item.get("pluginID")
             severity = NESSUS_SEVERITY.get(item.get("severity"), "info")
             description = item.findtext("description", default="").strip()
             cve = []
@@ -141,6 +142,7 @@ def parse_nessus(root):
                 "id": "F-NES-%03d" % counter,
                 "asset": asset,
                 "source": "nessus",
+                "source_id": plugin_id,
                 "severity": severity,
                 "confidence": 0.9,
                 "cve": cve,
