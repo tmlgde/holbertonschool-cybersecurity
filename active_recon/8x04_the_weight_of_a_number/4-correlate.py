@@ -6,6 +6,7 @@ import re
 
 
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}")
+SEV_RANK = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
 
 
 def build_asset_map(model):
@@ -26,12 +27,21 @@ def get_cves(finding):
     return cves
 
 
+def max_severity(members):
+    """Severite la plus elevee parmi les membres d'un groupe."""
+    best = "info"
+    for member in members:
+        if SEV_RANK[member["severity"]] > SEV_RANK[best]:
+            best = member["severity"]
+    return best
+
+
 def correlate(findings, asset_map):
     """Groupe par (CVE, hote canonique) ; renvoie les findings fusionnes."""
-    groups = {}
+    groups = dict()
     for finding in findings:
         canon = asset_map.get(finding["asset"], finding["asset"])
-        # match par CVE, hote: meme flaw et meme service, pas par titre
+        # match par (CVE, hote) : meme flaw et meme service, pas par titre
         cves = get_cves(finding)
         if cves:
             key = (cves[0], canon)
@@ -47,17 +57,35 @@ def correlate(findings, asset_map):
     counter = 0
     for group in groups.values():
         counter += 1
-        sources = sorted(set(member["source"] for member in group["members"]))
-        merged.append({
+        sources = sorted(set(m["source"] for m in group["members"]))
+        severity = max_severity(group["members"])
+
+        # agreed = plusieurs scanners ; unique = un seul.
+        # (contested = accord partiel / contradiction entre scanners.)
+        if len(sources) > 1:
+            classification = "agreed"
+        else:
+            classification = "unique"
+
+        entry = {
             "merged_id": "V-%04d" % counter,
             "cve": group["cve"],
             "asset": group["asset"],
-            "sources": sorted(sources),
-        })
+            "sources": sources,
+            "classification": classification,
+        }
+
+        # coverage gap : un VRAI vuln (CVE + grave) que SEUL un scanner a vu
+        gap = (classification == "unique" and group["cve"] is not None
+               and SEV_RANK[severity] >= 3)
+        if gap:
+            entry["coverage_gap"] = True
+
+        merged.append(entry)
     return merged
 
 
-# Entrée: normalized.json (le resultat des 3 scans d'un coup)
+# Entree : normalized.json (findings des 3 scanners reunis).
 findings = json.load(open(sys.argv[1]))
 model = json.load(open("context/asset_model.json"))
 asset_map = build_asset_map(model)
