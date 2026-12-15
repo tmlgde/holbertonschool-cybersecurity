@@ -5,8 +5,8 @@ import json
 import xml.etree.ElementTree as ET
 
 
-# Classes de tests Nikto connues comme bruyantes / faux positifs :
-# on leur donne une confiance reduite (voir SCANNER_FORMAT_NOTES).
+# noisy Nikto check classes are false_positive-prone -> low_confidence.
+# (classes bruyantes, sujettes aux faux positifs : confiance reduite)
 NOISY_MARKERS = (
     "x-powered-by",
     "x-frame-options",
