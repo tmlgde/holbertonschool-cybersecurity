@@ -47,10 +47,7 @@ def correlate(findings, asset_map):
     counter = 0
     for group in groups.values():
         counter += 1
-        sources = []
-        for member in group["members"]:
-            if member["source"] not in sources:
-                sources.append(member["source"])
+        sources = sorted(set(member["source"] for member in group["members"]))
         merged.append({
             "merged_id": "V-%04d" % counter,
             "cve": group["cve"],
