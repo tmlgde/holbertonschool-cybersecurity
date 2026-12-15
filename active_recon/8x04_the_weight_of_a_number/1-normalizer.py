@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Normaliseur : lit le rapport Nikto et le remet dans le schema unifie."""
+"""Normaliseur : lit Nikto ou OpenVAS et les met dans le schema unifie."""
 import sys
 import json
 import xml.etree.ElementTree as ET
@@ -22,14 +22,18 @@ NOISY_MARKERS = (
     "outdated javascript library",
 )
 
+# OpenVAS donne un "threat" : on le traduit vers le vocabulaire du schema.
+THREAT_TO_SEVERITY = {
+    "critical": "critical",
+    "high": "high",
+    "medium": "medium",
+    "low": "low",
+    "log": "info",
+}
+
 
 def classify(description):
-    """Deduit (severity, confidence) depuis la classe du test.
-
-    Nikto n'a ni severite ni CVSS natifs : on infere depuis le texte.
-    - classe bruyante -> info, confiance faible (0.2)
-    - sinon (vrai finding) -> medium, confiance haute (0.85)
-    """
+    """Deduit (severity, confidence) depuis la classe du test Nikto."""
     low = description.lower()
     for marker in NOISY_MARKERS:
         if marker in low:
@@ -37,24 +41,83 @@ def classify(description):
     return "medium", 0.85
 
 
-root = ET.parse(sys.argv[1]).getroot()
+def extract_qod(tags):
+    """Recupere le QoD (0-100) dans la chaine tags OpenVAS, sinon None."""
+    if not tags:
+        return None
+    for part in tags.split("|"):
+        if part.startswith("qod="):
+            return int(part.split("=")[1])
+    return None
 
-findings = []
-counter = 0
-for scan in root.iter("scandetails"):
-    asset = scan.get("targethostname")
-    for item in scan.iter("item"):
+
+def parse_nikto(root):
+    """Parcourt le rapport Nikto et renvoie la liste des findings."""
+    findings = []
+    counter = 0
+    for scan in root.iter("scandetails"):
+        asset = scan.get("targethostname")
+        for item in scan.iter("item"):
+            counter += 1
+            description = item.findtext("description")
+            severity, confidence = classify(description)
+            findings.append({
+                "id": "F-NIK-%03d" % counter,
+                "asset": asset,
+                "source": "nikto",
+                "severity": severity,
+                "confidence": confidence,
+                "description": description,
+            })
+    return findings
+
+
+def parse_openvas(root):
+    """Parcourt le rapport OpenVAS et renvoie la liste des findings."""
+    findings = []
+    counter = 0
+    for result in root.iter("result"):
         counter += 1
-        description = item.findtext("description")
-        severity, confidence = classify(description)
-        fiche = {
-            "id": "F-NIK-%03d" % counter,
+        asset = result.findtext("host")
+        description = result.findtext("description", default="").strip()
+
+        threat = result.findtext("threat", default="")
+        severity = THREAT_TO_SEVERITY.get(threat.lower(), "info")
+
+        tags = None
+        nvt = result.find("nvt")
+        if nvt is not None:
+            tags = nvt.findtext("tags")
+        qod = extract_qod(tags)
+        if qod is not None:
+            confidence = qod / 100
+        else:
+            confidence = 0.5
+
+        cve = []
+        for ref in result.iter("ref"):
+            if ref.get("type") == "cve":
+                cve.append(ref.get("id"))
+
+        findings.append({
+            "id": "F-OV-%03d" % counter,
             "asset": asset,
-            "source": "nikto",
+            "source": "openvas",
             "severity": severity,
             "confidence": confidence,
+            "cve": cve,
             "description": description,
-        }
-        findings.append(fiche)
+        })
+    return findings
+
+
+root = ET.parse(sys.argv[1]).getroot()
+
+if root.tag == "niktoscan":
+    findings = parse_nikto(root)
+elif root.tag == "report":
+    findings = parse_openvas(root)
+else:
+    findings = []
 
 print(json.dumps(findings, indent=2))
