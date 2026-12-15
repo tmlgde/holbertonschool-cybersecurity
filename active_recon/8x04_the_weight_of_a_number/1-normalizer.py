@@ -22,7 +22,8 @@ NOISY_MARKERS = (
     "outdated javascript library",
 )
 
-# OpenVAS donne un "threat" : on le traduit vers le vocabulaire du schema.
+# severity_map / map_severity : traduit le "threat" OpenVAS vers le
+# vocabulaire de severity du schema, coherent avec le mapping Nikto.
 THREAT_TO_SEVERITY = {
     "critical": "critical",
     "high": "high",
