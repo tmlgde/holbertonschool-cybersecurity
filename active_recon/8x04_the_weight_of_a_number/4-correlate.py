@@ -59,6 +59,7 @@ def correlate(findings, asset_map):
     return merged
 
 
+# Entrée: normalized.json (le resultat des 3 scans d'un coup)
 findings = json.load(open(sys.argv[1]))
 model = json.load(open("context/asset_model.json"))
 asset_map = build_asset_map(model)
