@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Normaliseur : lit Nikto, OpenVAS ou Nessus et les met dans un schema unifie."""
+"""Normaliseur : lit Nikto OpenVAS ou Nessus etmet dans un schema unifie."""
 import sys
 import json
 import xml.etree.ElementTree as ET
